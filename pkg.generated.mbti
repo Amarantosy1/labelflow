@@ -15,6 +15,26 @@ pub suberror InvalidScene {
 }
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Anchor {
+  E
+  W
+  N
+  S
+  NE
+  NW
+  SE
+  SW
+}
+pub fn Anchor::name(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Placement {
+  id : String
+  anchor : Anchor
+  rect : Rect
+}
+
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct Point {
   id : String
@@ -25,6 +45,7 @@ pub(all) struct Point {
   h : Int32
   priority : Int32
 }
+pub fn Point::at(Self, Anchor) -> Placement
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct Rect {
