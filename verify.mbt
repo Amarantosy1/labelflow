@@ -61,3 +61,17 @@ pub fn Scene::verify(
   }
   errors
 }
+
+///|
+/// Generate and audit before handing a result to a renderer or exporter.
+pub fn Scene::checked_layout(
+  self : Scene,
+  strategy~ : Strategy = Repair,
+) -> Layout raise InvalidScene {
+  let plan = self.layout(strategy~)
+  let errors = self.verify(plan, strategy~)
+  if !errors.is_empty() {
+    raise InvalidScene(errors.join("; "))
+  }
+  plan
+}

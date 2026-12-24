@@ -97,6 +97,7 @@ pub(all) struct Scene {
   obstacles : Array[Rect]
 }
 pub fn Scene::candidates(Self, right_only? : Bool) -> Array[Candidates] raise InvalidScene
+pub fn Scene::checked_layout(Self, strategy? : Strategy) -> Layout raise InvalidScene
 pub fn Scene::layout(Self, strategy? : Strategy) -> Layout raise InvalidScene
 pub fn Scene::parse(StringView) -> Self raise InvalidScene
 pub fn Scene::validate(Self) -> Unit raise InvalidScene

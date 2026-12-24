@@ -1,22 +1,27 @@
 ///|
-let usage = "Usage: labelflow FILE|- [--strategy right|greedy|repair]"
+let usage = "Usage: labelflow FILE|- [--strategy right|greedy|repair] [--svg]"
 
 ///|
 priv struct Options {
   file : String
+  svg : Bool
   strategy : @flow.Strategy
 }
 
 ///|
 fn options(args : ArrayView[String]) -> Options raise {
   guard args is [file, .. flags] else { fail(usage) }
+  let (flags, svg) = match flags {
+    [.. rest, "--svg"] => (rest, true)
+    _ => (flags, false)
+  }
   let strategy : @flow.Strategy = match flags {
     [] | ["--strategy", "repair"] => Repair
     ["--strategy", "right"] => Right
     ["--strategy", "greedy"] => Greedy
     _ => fail(usage)
   }
-  { file, strategy, }
+  { file, strategy, svg, }
 }
 
 ///|
@@ -34,9 +39,11 @@ async fn run(args : ArrayView[String]) -> Unit {
     }
   }
   let scene = @flow.Scene::parse(data[:])
-  let plan = scene.layout(strategy=opts.strategy)
-  let errors = scene.verify(plan, strategy=opts.strategy)
-  guard errors.is_empty() else { fail(errors.join("; ")) }
+  if opts.svg {
+    println(@svg.render(scene, strategy=opts.strategy))
+    return
+  }
+  let plan = scene.checked_layout(strategy=opts.strategy)
   println(plan.report().stringify(indent=2))
 }
 

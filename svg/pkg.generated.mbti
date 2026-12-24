@@ -1,0 +1,17 @@
+// Generated file, DON'T EDIT IT
+package "Amarantosy1/labelflow/svg"
+
+import {
+  "Amarantosy1/labelflow",
+}
+
+// Values
+pub fn render(@labelflow.Scene, strategy? : @labelflow.Strategy) -> String raise @labelflow.InvalidScene
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

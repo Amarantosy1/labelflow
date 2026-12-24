@@ -1,0 +1,3 @@
+import {
+  "Amarantosy1/labelflow" @flow,
+}

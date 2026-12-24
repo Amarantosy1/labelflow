@@ -1,4 +1,5 @@
 import {
+  "Amarantosy1/labelflow/svg",
   "Amarantosy1/labelflow" @flow,
   "moonbitlang/core/env",
   "moonbitlang/core/async/fs",
