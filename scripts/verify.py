@@ -4,6 +4,8 @@ from pathlib import Path
 import subprocess
 from xml.etree import ElementTree
 
+from benchmark import scene as benchmark_scene
+
 EXAMPLES = Path("examples")
 BINARY = Path("_build/native/release/build/cmd/labelflow/labelflow.exe")
 
@@ -63,6 +65,16 @@ def run():
             root = ElementTree.fromstring(xml)
             assert len(root.findall(".//{*}circle")) == n * len(scene["points"]) + (2 if n == 2 else 0)
         print(name, "right / greedy / repair", *counts)
+    # Exercise the grid above its cutoff with an independent pixel oracle.
+    # Counts were captured from the v0.1.0 scan implementation.
+    dense = benchmark_scene("clusters", 512)
+    data = json.dumps(dense).encode()
+    ids = {}
+    for strategy, count in zip(("right", "greedy", "repair"), (336, 494, 502)):
+        output = cli("-", "--strategy", strategy, stdin=data)
+        ids[strategy] = audit(dense, json.loads(output), count)
+    assert ids["greedy"] < ids["repair"]
+    print("clusters-512 right / greedy / repair 336 494 502")
     cli("-", stdin=b'{"width":1}', error="invalid scene")
     cli("-", stdin=b'{', error="invalid JSON")
     cli("-", "--strategy", "other", error="Usage")

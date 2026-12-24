@@ -9,6 +9,10 @@ LabelFlow 帮散点图、地图和工程图安排文字位置。下面的两张�
 
 ![同一组港区地标，可见标签由 13 个增加至 22 个](examples/harbor.svg)
 
+## 大规模标注
+
+当前源码已加入稀疏网格索引，API 和输入格式保持兼容。5,000 点的均匀分布样例中，默认策略仍放下 3,188 个标签，本机 Native 命令行耗时中位数从 v0.1.0 的 628 毫秒降至 28 毫秒。该结果包含输入、核验和输出，取决于机器和点的分布。[完整数据与复现步骤](docs/performance.md)
+
 ## 从源码运行
 
 安装 [MoonBit 稳定版](https://www.moonbitlang.com/download/)，使用支持 Native 的环境。开发验证版本为 moonc 1.0.0-rc3。命令行程序依赖标准库 async/fs，核心库也支持 JS、Wasm 和 Wasm GC。
