@@ -22,9 +22,25 @@ pub fn Scene::candidates(
   self : Scene,
   right_only~ : Bool = false,
 ) -> Array[Candidates] raise InvalidScene {
+  self.collect_candidates(right_only, true)
+}
+
+///|
+fn Scene::collect_candidates(
+  self : Scene,
+  right_only : Bool,
+  indexed : Bool,
+) -> Array[Candidates] raise InvalidScene {
   self.validate()
   let viewport : Rect = { x: 0, y: 0, w: self.width, h: self.height, }
-  let markers = self.points.map(p => p.marker())
+  let markers = RectIndex::new(self.points.length(), indexed)
+  for i, p in self.points {
+    markers.insert(i, p.marker())
+  }
+  let obstacles = RectIndex::new(self.obstacles.length(), indexed)
+  for i, r in self.obstacles {
+    obstacles.insert(i, r)
+  }
   let anchors : Array[Anchor] = if right_only {
     [E]
   } else {
@@ -39,9 +55,9 @@ pub fn Scene::candidates(
       let site = point.at(a)
       if !viewport.contains(site.rect) {
         clipped += 1
-      } else if self.obstacles.any(r => r.overlaps(site.rect)) {
+      } else if obstacles.intersects(site.rect) {
         blocked += 1
-      } else if markers.any(r => r.overlaps(site.rect)) {
+      } else if markers.intersects(site.rect) {
         covered += 1
       } else {
         choices.push(site)
