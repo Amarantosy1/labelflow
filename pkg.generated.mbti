@@ -38,6 +38,18 @@ pub struct Candidates {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) struct Hidden {
+  id : String
+  reason : Reason
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Layout {
+  placed : Array[Placement]
+  hidden : Array[Hidden]
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) struct Placement {
   id : String
   anchor : Anchor
@@ -55,6 +67,15 @@ pub(all) struct Point {
   priority : Int32
 }
 pub fn Point::at(Self, Anchor) -> Placement
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Reason {
+  Outside
+  Obstacle
+  Marker
+  Mixed
+  Conflict
+}
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct Rect {
@@ -74,8 +95,15 @@ pub(all) struct Scene {
   obstacles : Array[Rect]
 }
 pub fn Scene::candidates(Self, right_only? : Bool) -> Array[Candidates] raise InvalidScene
+pub fn Scene::layout(Self, strategy? : Strategy) -> Layout raise InvalidScene
 pub fn Scene::parse(StringView) -> Self raise InvalidScene
 pub fn Scene::validate(Self) -> Unit raise InvalidScene
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Strategy {
+  Right
+  Greedy
+}
 
 // Type aliases
 
