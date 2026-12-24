@@ -28,6 +28,15 @@ pub(all) enum Anchor {
 }
 pub fn Anchor::name(Self) -> String
 
+#derive(@debug.Debug)
+pub struct Candidates {
+  point : Point
+  choices : Array[Placement]
+  clipped : Int32
+  blocked : Int32
+  covered : Int32
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) struct Placement {
   id : String
@@ -64,6 +73,7 @@ pub(all) struct Scene {
   points : Array[Point]
   obstacles : Array[Rect]
 }
+pub fn Scene::candidates(Self, right_only? : Bool) -> Array[Candidates] raise InvalidScene
 pub fn Scene::parse(StringView) -> Self raise InvalidScene
 pub fn Scene::validate(Self) -> Unit raise InvalidScene
 
