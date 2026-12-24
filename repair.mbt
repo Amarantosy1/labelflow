@@ -7,21 +7,27 @@ priv enum Blockers {
 
 ///|
 /// Stop at two blockers because a single move cannot displace both.
-fn conflicts(
+fn RectIndex::conflicts(
+  self : RectIndex,
   r : Rect,
-  result : Array[Placement?],
   skip~ : Int32 = -1,
 ) -> Blockers {
   let mut blocker = Clear
-  for i, site in result {
-    if i != skip && site is Some(p) && p.rect.overlaps(r) {
-      if blocker is Single(_) {
-        return Multiple
-      }
-      blocker = Single(i)
+  let multiple = self.any_hit(r, id => {
+    if id == skip {
+      false
+    } else if blocker is Single(_) {
+      true
+    } else {
+      blocker = Single(id)
+      false
     }
+  })
+  if multiple {
+    Multiple
+  } else {
+    blocker
   }
-  blocker
 }
 
 ///|
@@ -30,18 +36,22 @@ fn try_move(
   i : Int32,
   groups : Array[Candidates],
   result : Array[Placement?],
+  occupied : RectIndex,
 ) -> Unit {
   for candidate in groups[i].choices {
-    match conflicts(candidate.rect, result) {
+    match occupied.conflicts(candidate.rect) {
       Multiple => continue
       Clear => {
+        occupied.insert(i, candidate.rect)
         result[i] = Some(candidate)
         return
       }
       Single(j) =>
         for alt in groups[j].choices {
           if !alt.rect.overlaps(candidate.rect) &&
-            conflicts(alt.rect, result, skip=j) is Clear {
+            occupied.conflicts(alt.rect, skip=j) is Clear {
+            occupied.relocate(j, alt.rect)
+            occupied.insert(i, candidate.rect)
             result[j] = Some(alt)
             result[i] = Some(candidate)
             return

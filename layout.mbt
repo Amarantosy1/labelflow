@@ -50,7 +50,11 @@ fn Candidates::reason(self : Candidates) -> Reason {
 }
 
 ///|
-fn solve(groups : Array[Candidates], repair : Bool) -> Array[Placement?] {
+fn solve(
+  groups : Array[Candidates],
+  repair : Bool,
+  indexed~ : Bool = true,
+) -> Array[Placement?] {
   let order = Array::makei(groups.length(), i => i)
   order.sort_by((i, j) => {
     let by_priority = groups[j].point.priority.compare(groups[i].point.priority)
@@ -61,11 +65,11 @@ fn solve(groups : Array[Candidates], repair : Bool) -> Array[Placement?] {
     }
   })
   let result : Array[Placement?] = Array::make(groups.length(), None)
-  let occupied : Array[Rect] = []
+  let occupied = RectIndex::new(groups.length(), indexed)
   for i in order {
     for site in groups[i].choices {
-      if !occupied.any(r => r.overlaps(site.rect)) {
-        occupied.push(site.rect)
+      if !occupied.intersects(site.rect) {
+        occupied.insert(i, site.rect)
         result[i] = Some(site)
         break
       }
@@ -74,14 +78,15 @@ fn solve(groups : Array[Candidates], repair : Bool) -> Array[Placement?] {
   if repair {
     for i in order {
       if result[i] is None {
-        try_move(i, groups, result)
+        try_move(i, groups, result, occupied)
       }
     }
     // A later move can unlock a position for an earlier point.
     for i in order {
       if result[i] is None {
         for site in groups[i].choices {
-          if conflicts(site.rect, result) is Clear {
+          if !occupied.intersects(site.rect) {
+            occupied.insert(i, site.rect)
             result[i] = Some(site)
             break
           }

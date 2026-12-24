@@ -92,3 +92,26 @@ fn RectIndex::any_hit(
 fn RectIndex::intersects(self : RectIndex, query : Rect) -> Bool {
   self.any_hit(query, _ => true)
 }
+
+///|
+/// Reuse the original ID after a successful repair, removing every old
+/// reference even when the new and old boxes share some cells.
+fn RectIndex::relocate(self : RectIndex, id : Int32, r : Rect) -> Unit {
+  if self.grid {
+    match self.boxes[id].unwrap().cells() {
+      None => ignore(self.large.remove(self.large.search(id).unwrap()))
+      Some((x0, y0, x1, y1)) =>
+        for y in y0..<=y1 {
+          for x in x0..<=x1 {
+            let key = (x, y)
+            let ids = self.bins.get(key).unwrap()
+            ignore(ids.remove(ids.search(id).unwrap()))
+            if ids.is_empty() {
+              self.bins.remove(key)
+            }
+          }
+        }
+    }
+  }
+  self.insert(id, r)
+}
