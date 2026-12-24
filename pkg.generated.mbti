@@ -43,6 +43,7 @@ pub(all) struct Scene {
   points : Array[Point]
   obstacles : Array[Rect]
 }
+pub fn Scene::parse(StringView) -> Self raise InvalidScene
 pub fn Scene::validate(Self) -> Unit raise InvalidScene
 
 // Type aliases
