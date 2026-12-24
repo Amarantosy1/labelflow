@@ -51,3 +51,45 @@ test "deterministic dense scenes: repair is a superset and all results pass audi
     }
   }
 }
+
+///|
+test "audit keeps input error order across cells, ignores invalid boxes and checks gaps" {
+  let points = Array::makei(64, i => {
+    let x = if i == 0 { 230 } else if i == 1 { 130 } else { 10 }
+    let y = if i < 3 { 20 } else { i * 32 }
+    { ..sample_point("p\{i}", x, y), w: if i == 2 { 260 } else { 32 }, h: 16, }
+  })
+  let scene : Scene = { width: 512, height: 2048, points, obstacles: [], }
+  let placed = points.map(p => p.at(SE))
+  placed.insert(1, { ..placed[0], id: "unknown", })
+  ignore(placed.pop())
+  let plan : Layout = { placed, hidden: [{ id: "p63", reason: Conflict, }], }
+  assert_true(
+    scene.verify(plan) ==
+    [
+      "unknown id: unknown", "overlap: p2 and p0", "overlap: p2 and p1", "free anchor for hidden label: p63",
+    ],
+  )
+}
+
+///|
+test "audit large layouts against a separate scan of all chosen boxes" {
+  for seed in 0..<5 {
+    let scene = grid_scene(seed)
+    for strategy in [Right, Greedy, Repair] {
+      let plan = scene.checked_layout(strategy~)
+      let groups = scene.collect_candidates(strategy is Right, false)
+      let boxes : Array[Rect] = []
+      for p in plan.placed {
+        assert_true(boxes.all(r => !r.overlaps(p.rect)))
+        boxes.push(p.rect)
+      }
+      for h in plan.hidden {
+        let i = groups.search_by(g => g.point.id == h.id).unwrap()
+        assert_true(
+          groups[i].choices.all(c => boxes.any(r => r.overlaps(c.rect))),
+        )
+      }
+    }
+  }
+}

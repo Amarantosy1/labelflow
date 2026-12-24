@@ -14,8 +14,9 @@ pub fn Scene::verify(
   for g in groups {
     input[g.point.id] = g
   }
-  let accepted : Array[Placement] = []
-  for p in plan.placed {
+  let accepted = RectIndex::new(plan.placed.length(), true)
+  let overlaps : Array[Int32] = []
+  for i, p in plan.placed {
     guard input.get(p.id) is Some(g) else {
       errors.push("unknown id: \{p.id}")
       continue
@@ -28,12 +29,19 @@ pub fn Scene::verify(
       errors.push("invalid anchor or blocked box: \{p.id}")
       continue
     }
-    for other in accepted {
-      if p.rect.overlaps(other.rect) {
-        errors.push("overlap: \{p.id} and \{other.id}")
-      }
+    // Grid traversal order is spatial. Diagnostics follow the original plan.
+    ignore(
+      accepted.any_hit(p.rect, j => {
+        overlaps.push(j)
+        false
+      }),
+    )
+    overlaps.sort()
+    for j in overlaps {
+      errors.push("overlap: \{p.id} and \{plan.placed[j].id}")
     }
-    accepted.push(p)
+    overlaps.clear()
+    accepted.insert(i, p.rect)
   }
   for h in plan.hidden {
     guard input.get(h.id) is Some(g) else {
@@ -48,7 +56,7 @@ pub fn Scene::verify(
       errors.push("wrong reason: \{h.id}")
     }
     for choice in g.choices {
-      if !accepted.any(p => p.rect.overlaps(choice.rect)) {
+      if !accepted.intersects(choice.rect) {
         errors.push("free anchor for hidden label: \{h.id}")
         break
       }
