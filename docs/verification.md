@@ -1,0 +1,38 @@
+# 复现与核验
+
+在 macOS 或 Linux 安装稳定版 MoonBit。额外的黑盒检查使用 Python 3.9+ 标准库，JS 测试需要 Node.js。示例运行期间不需要联网或 API 密钥。
+
+```sh
+moon version --all
+moon fmt --check
+moon check --deny-warn
+moon build --release
+moon test --deny-warn
+moon test --target js --deny-warn
+moon test --target wasm-gc --deny-warn
+moon info && git diff --exit-code -- '*.mbti'
+python3 scripts/verify.py
+python3 scripts/consumer.py
+```
+
+- Native 有两项额外的命令行参数测试。JS、Wasm GC 和 Wasm 测试可移植的库与 SVG 包。
+- [场景回归](../verify_wbtest.mbt)在 64 个密集场景上复跑三种策略。检查同输入、同顺序产生相同结果，且局部移动不丢失已显示的点。另有篡改输出的反例。
+- [像素核验](../scripts/verify.py)独立调用编译后的程序，把每个矩形展开成整数像素集合，逐个检查范围与交集。检查三组样例、三种策略、输出 SVG 快照、标准输入和非零失败状态。只对小型样例逐像素检查，运行库没有这个开销。
+- [下游接入](../scripts/consumer.py)用 moon package 生成源码包，在临时目录解压，再把 README 的导入和测试放进另一个模块，在新工作区运行。此步骤不需要发布凭证。
+- [小场景最优解](../optimality_wbtest.mbt)对 120 组六点同优先级输入，在相同的静态候选集上枚举可行位置与跳过分支。当前已选数加剩余点数若不能超过已知最好结果，便提前返回。固定右侧累计 197 个，八方向贪心 446 个，局部调整 473 个，最多能放 492 个。默认策略有 101 组达到最优。此对照不衡量文本美观程度、用户偏好或真实地图的平均效果。
+
+## 亲手改一处输入
+
+```sh
+moon run cmd/labelflow -- examples/scatter.json --strategy greedy
+moon run cmd/labelflow -- examples/scatter.json --strategy repair
+moon run cmd/labelflow -- examples/scatter.json --compare > scatter-review.svg
+```
+
+观察左上角的 R17、R18。贪心先在 R17 右侧放文字，占用了 R18 唯一可行的区域。局部调整把 R17 移到右下角，两个标签都能显示。将 R18 的优先级改为 10 再试，检查原来必须移动的标签是否还会挡住 R18。
+
+故意传入重复 ID，命令应以非零状态退出，并指出出错的点。以下输入无需修改仓库文件。
+
+```sh
+echo '{"width":80,"height":60,"obstacles":[],"points":[{"id":"a","text":"A","x":8,"y":8,"w":12,"h":10,"priority":1},{"id":"a","text":"B","x":9,"y":9,"w":12,"h":10,"priority":1}]}' | moon run cmd/labelflow -- -
+```
