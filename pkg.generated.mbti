@@ -9,8 +9,23 @@ import {
 // Values
 
 // Errors
+#derive(@debug.Debug)
+pub suberror InvalidScene {
+  InvalidScene(String)
+}
 
 // Types and methods
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Point {
+  id : String
+  text : String
+  x : Int32
+  y : Int32
+  w : Int32
+  h : Int32
+  priority : Int32
+}
+
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct Rect {
   x : Int32
@@ -20,6 +35,15 @@ pub(all) struct Rect {
 }
 pub fn Rect::contains(Self, Self) -> Bool
 pub fn Rect::overlaps(Self, Self) -> Bool
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Scene {
+  width : Int32
+  height : Int32
+  points : Array[Point]
+  obstacles : Array[Rect]
+}
+pub fn Scene::validate(Self) -> Unit raise InvalidScene
 
 // Type aliases
 
