@@ -1,0 +1,24 @@
+{
+  "width": 320, "height": 200,
+  "obstacles": [],
+  "points": [
+    {"id": "scatter-17", "text": "R17", "x": 4, "y": 24, "w": 32, "h": 20, "priority": 1},
+    {"id": "scatter-18", "text": "R18", "x": 3, "y": 3, "w": 32, "h": 20, "priority": 1},
+    {"id": "scatter-01", "text": "R1", "x": 31, "y": 147, "w": 32, "h": 20, "priority": 5},
+    {"id": "scatter-02", "text": "R2", "x": 36, "y": 128, "w": 32, "h": 20, "priority": 1},
+    {"id": "scatter-03", "text": "R3", "x": 61, "y": 143, "w": 32, "h": 20, "priority": 1},
+    {"id": "scatter-04", "text": "R4", "x": 87, "y": 115, "w": 32, "h": 20, "priority": 1},
+    {"id": "scatter-05", "text": "R5", "x": 89, "y": 113, "w": 32, "h": 20, "priority": 1},
+    {"id": "scatter-06", "text": "R6", "x": 110, "y": 76, "w": 32, "h": 20, "priority": 1},
+    {"id": "scatter-07", "text": "R7", "x": 127, "y": 90, "w": 32, "h": 20, "priority": 1},
+    {"id": "scatter-08", "text": "R8", "x": 108, "y": 106, "w": 32, "h": 20, "priority": 1},
+    {"id": "scatter-09", "text": "R9", "x": 132, "y": 102, "w": 32, "h": 20, "priority": 1},
+    {"id": "scatter-10", "text": "R10", "x": 153, "y": 105, "w": 32, "h": 20, "priority": 1},
+    {"id": "scatter-11", "text": "R11", "x": 151, "y": 63, "w": 32, "h": 20, "priority": 1},
+    {"id": "scatter-12", "text": "R12", "x": 185, "y": 58, "w": 32, "h": 20, "priority": 1},
+    {"id": "scatter-13", "text": "R13", "x": 210, "y": 73, "w": 32, "h": 20, "priority": 1},
+    {"id": "scatter-14", "text": "R14", "x": 249, "y": 40, "w": 32, "h": 20, "priority": 1},
+    {"id": "scatter-15", "text": "R15", "x": 272, "y": 30, "w": 32, "h": 20, "priority": 1},
+    {"id": "scatter-16", "text": "R16", "x": 295, "y": 26, "w": 32, "h": 20, "priority": 1}
+  ]
+}

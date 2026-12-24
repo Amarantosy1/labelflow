@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="792" height="374" viewBox="0 0 792 374" font-family="system-ui,sans-serif">
+<title>LabelFlow: fixed right 4 vs repaired 6 of 7</title>
+<rect width="792" height="374" fill="#ffffff"/>
+<g fill="#18364a">
+<text x="24" y="38" font-size="26" font-weight="700">LabelFlow</text>
+<text x="768" y="36" text-anchor="end" font-size="14" fill="#526979">Same points · same label sizes</text>
+<path d="M24 56 H768" stroke="#dce5eb"/>
+<text x="24" y="86" font-size="18" font-weight="600">Fixed right</text>
+<text x="384" y="86" text-anchor="end" font-size="18">4 / 7</text>
+<text x="408" y="86" font-size="18" font-weight="600">Eight anchors + repair</text>
+<text x="768" y="86" text-anchor="end" fill="#087c71" font-size="18" font-weight="700">6 / 7</text>
+</g>
+<g transform="translate(24 102)"><rect width="360" height="210" rx="8" fill="#f5f8fa"/>
+<rect x="112" y="72" width="126" height="64" rx="3" fill="#dce5eb"><title>Reserved</title></rect>
+<rect x="8" y="149" width="66" height="52" rx="3" fill="#dce5eb"><title>Reserved</title></rect>
+<circle cx="24" cy="28" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>电源</title></circle>
+<path d="M24 28L30 28" stroke="#087c71" stroke-width="1"/>
+<text x="51" y="28" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="36" lengthAdjust="spacingAndGlyphs">电源</text>
+<circle cx="98" cy="62" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>接口 A</title></circle>
+<path d="M98 62L104 62" stroke="#087c71" stroke-width="1"/>
+<text x="131" y="62" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="49" lengthAdjust="spacingAndGlyphs">接口 A</text>
+<circle cx="98" cy="88" r="3" stroke="#bc542d" stroke-width="1.5" fill="#ffffff"><title>接口 B</title></circle>
+<circle cx="202" cy="58" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>核心板</title></circle>
+<path d="M202 58L208 58" stroke="#087c71" stroke-width="1"/>
+<text x="235" y="58" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="48" lengthAdjust="spacingAndGlyphs">核心板</text>
+<circle cx="275" cy="99" r="3" stroke="#bc542d" stroke-width="1.5" fill="#ffffff"><title>输入 &amp; 输出</title></circle>
+<circle cx="330" cy="172" r="3" stroke="#bc542d" stroke-width="1.5" fill="#ffffff"><title>测试点</title></circle>
+<circle cx="116" cy="178" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>接地</title></circle>
+<path d="M116 178L122 178" stroke="#087c71" stroke-width="1"/>
+<text x="142" y="178" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="34" lengthAdjust="spacingAndGlyphs">接地</text>
+</g>
+<g transform="translate(408 102)"><rect width="360" height="210" rx="8" fill="#f5f8fa"/>
+<rect x="112" y="72" width="126" height="64" rx="3" fill="#dce5eb"><title>Reserved</title></rect>
+<rect x="8" y="149" width="66" height="52" rx="3" fill="#dce5eb"><title>Reserved</title></rect>
+<circle cx="24" cy="28" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>电源</title></circle>
+<path d="M24 28L30 28" stroke="#087c71" stroke-width="1"/>
+<text x="51" y="28" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="36" lengthAdjust="spacingAndGlyphs">电源</text>
+<circle cx="98" cy="62" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>接口 A</title></circle>
+<path d="M98 62L104 62" stroke="#087c71" stroke-width="1"/>
+<text x="131" y="62" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="49" lengthAdjust="spacingAndGlyphs">接口 A</text>
+<circle cx="98" cy="88" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>接口 B</title></circle>
+<path d="M98 88L92 88" stroke="#087c71" stroke-width="1"/>
+<text x="64" y="88" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="49" lengthAdjust="spacingAndGlyphs">接口 B</text>
+<circle cx="202" cy="58" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>核心板</title></circle>
+<path d="M202 58L208 58" stroke="#087c71" stroke-width="1"/>
+<text x="235" y="58" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="48" lengthAdjust="spacingAndGlyphs">核心板</text>
+<circle cx="275" cy="99" r="3" stroke="#bc542d" stroke-width="1.5" fill="#ffffff"><title>输入 &amp; 输出</title></circle>
+<circle cx="330" cy="172" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>测试点</title></circle>
+<path d="M330 172L324 172" stroke="#087c71" stroke-width="1"/>
+<text x="296" y="172" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="50" lengthAdjust="spacingAndGlyphs">测试点</text>
+<circle cx="116" cy="178" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>接地</title></circle>
+<path d="M116 178L122 178" stroke="#087c71" stroke-width="1"/>
+<text x="142" y="178" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="34" lengthAdjust="spacingAndGlyphs">接地</text>
+</g>
+<g transform="translate(24 346)" font-size="14" fill="#526979">
+<circle r="4" fill="#087c71"/><text x="12" y="5">Visible</text>
+<circle cx="100" r="4" stroke="#bc542d" fill="none" stroke-width="2"/><text x="112" y="5">Hidden</text>
+<rect x="198" y="-6" width="16" height="12" rx="2" fill="#dce5eb"/><text x="222" y="5">Reserved area</text>
+</g></svg>

@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1072" height="480" viewBox="0 0 1072 480" font-family="system-ui,sans-serif">
+<title>LabelFlow: fixed right 13 vs repaired 22 of 25</title>
+<rect width="1072" height="480" fill="#ffffff"/>
+<g fill="#18364a">
+<text x="24" y="38" font-size="26" font-weight="700">LabelFlow</text>
+<text x="1048" y="36" text-anchor="end" font-size="14" fill="#526979">Same points · same label sizes</text>
+<path d="M24 56 H1048" stroke="#dce5eb"/>
+<text x="24" y="86" font-size="18" font-weight="600">Fixed right</text>
+<text x="524" y="86" text-anchor="end" font-size="18">13 / 25</text>
+<text x="548" y="86" font-size="18" font-weight="600">Eight anchors + repair</text>
+<text x="1048" y="86" text-anchor="end" fill="#087c71" font-size="18" font-weight="700">22 / 25</text>
+</g>
+<g transform="translate(24 102)"><rect width="500" height="316" rx="8" fill="#f5f8fa"/>
+<rect x="12" y="278" width="94" height="24" rx="3" fill="#dce5eb"><title>Reserved</title></rect>
+<rect x="307" y="12" width="178" height="22" rx="3" fill="#dce5eb"><title>Reserved</title></rect>
+<circle cx="82" cy="56" r="3" stroke="#bc542d" stroke-width="1.5" fill="#ffffff"><title>Observatory</title></circle>
+<circle cx="437" cy="109" r="3" stroke="#bc542d" stroke-width="1.5" fill="#ffffff"><title>East Pier</title></circle>
+<circle cx="222" cy="128" r="3" stroke="#bc542d" stroke-width="1.5" fill="#ffffff"><title>Central</title></circle>
+<circle cx="245" cy="100" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>Museum</title></circle>
+<path d="M245 100L251 100" stroke="#087c71" stroke-width="1"/>
+<text x="282" y="100" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="56" lengthAdjust="spacingAndGlyphs">Museum</text>
+<circle cx="280" cy="128" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>City Hall</title></circle>
+<path d="M280 128L286 128" stroke="#087c71" stroke-width="1"/>
+<text x="317" y="128" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="56" lengthAdjust="spacingAndGlyphs">City Hall</text>
+<circle cx="158" cy="109" r="3" stroke="#bc542d" stroke-width="1.5" fill="#ffffff"><title>Old Town</title></circle>
+<circle cx="422" cy="197" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>Ferry</title></circle>
+<path d="M422 197L428 197" stroke="#087c71" stroke-width="1"/>
+<text x="449" y="197" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="36" lengthAdjust="spacingAndGlyphs">Ferry</text>
+<circle cx="317" cy="203" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>Glassworks</title></circle>
+<path d="M317 203L323 203" stroke="#087c71" stroke-width="1"/>
+<text x="364" y="203" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="77" lengthAdjust="spacingAndGlyphs">Glassworks</text>
+<circle cx="183" cy="158" r="3" stroke="#bc542d" stroke-width="1.5" fill="#ffffff"><title>Junction</title></circle>
+<circle cx="95" cy="230" r="3" stroke="#bc542d" stroke-width="1.5" fill="#ffffff"><title>Sunset Park</title></circle>
+<circle cx="166" cy="237" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>Gallery</title></circle>
+<path d="M166 237L172 237" stroke="#087c71" stroke-width="1"/>
+<text x="199" y="237" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="48" lengthAdjust="spacingAndGlyphs">Gallery</text>
+<circle cx="222" cy="161" r="3" stroke="#bc542d" stroke-width="1.5" fill="#ffffff"><title>Theatre</title></circle>
+<circle cx="392" cy="70" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>North Dock</title></circle>
+<path d="M392 70L398 70" stroke="#087c71" stroke-width="1"/>
+<text x="440" y="70" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="79" lengthAdjust="spacingAndGlyphs">North Dock</text>
+<circle cx="122" cy="63" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>Orchard</title></circle>
+<path d="M122 63L128 63" stroke="#087c71" stroke-width="1"/>
+<text x="159" y="63" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="57" lengthAdjust="spacingAndGlyphs">Orchard</text>
+<circle cx="276" cy="150" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>Library</title></circle>
+<path d="M276 150L282 150" stroke="#087c71" stroke-width="1"/>
+<text x="309" y="150" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="49" lengthAdjust="spacingAndGlyphs">Library</text>
+<circle cx="480" cy="266" r="3" stroke="#bc542d" stroke-width="1.5" fill="#ffffff"><title>Lighthouse</title></circle>
+<circle cx="243" cy="178" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>Market</title></circle>
+<path d="M243 178L249 178" stroke="#087c71" stroke-width="1"/>
+<text x="276" y="178" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="48" lengthAdjust="spacingAndGlyphs">Market</text>
+<circle cx="356" cy="85" r="3" stroke="#bc542d" stroke-width="1.5" fill="#ffffff"><title>Aquarium</title></circle>
+<circle cx="207" cy="106" r="3" stroke="#bc542d" stroke-width="1.5" fill="#ffffff"><title>Exchange</title></circle>
+<circle cx="351" cy="272" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>South Pier</title></circle>
+<path d="M351 272L357 272" stroke="#087c71" stroke-width="1"/>
+<text x="393" y="272" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="67" lengthAdjust="spacingAndGlyphs">South Pier</text>
+<circle cx="215" cy="148" r="3" stroke="#bc542d" stroke-width="1.5" fill="#ffffff"><title>Clock Tower</title></circle>
+<circle cx="385" cy="157" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>Marina</title></circle>
+<path d="M385 157L391 157" stroke="#087c71" stroke-width="1"/>
+<text x="417" y="157" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="46" lengthAdjust="spacingAndGlyphs">Marina</text>
+<circle cx="128" cy="190" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>Greenway</title></circle>
+<path d="M128 190L134 190" stroke="#087c71" stroke-width="1"/>
+<text x="171" y="190" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="68" lengthAdjust="spacingAndGlyphs">Greenway</text>
+<circle cx="436" cy="226" r="3" stroke="#bc542d" stroke-width="1.5" fill="#ffffff"><title>Tide Pool</title></circle>
+<circle cx="46" cy="131" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>West Gate</title></circle>
+<path d="M46 131L52 131" stroke="#087c71" stroke-width="1"/>
+<text x="90" y="131" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="70" lengthAdjust="spacingAndGlyphs">West Gate</text>
+</g>
+<g transform="translate(548 102)"><rect width="500" height="316" rx="8" fill="#f5f8fa"/>
+<rect x="12" y="278" width="94" height="24" rx="3" fill="#dce5eb"><title>Reserved</title></rect>
+<rect x="307" y="12" width="178" height="22" rx="3" fill="#dce5eb"><title>Reserved</title></rect>
+<circle cx="82" cy="56" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>Observatory</title></circle>
+<path d="M82 56L82 50" stroke="#087c71" stroke-width="1"/>
+<text x="82" y="40" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="81" lengthAdjust="spacingAndGlyphs">Observatory</text>
+<circle cx="437" cy="109" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>East Pier</title></circle>
+<path d="M437 109L431 109" stroke="#087c71" stroke-width="1"/>
+<text x="399" y="109" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="58" lengthAdjust="spacingAndGlyphs">East Pier</text>
+<circle cx="222" cy="128" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>Central</title></circle>
+<path d="M222 128L216 128" stroke="#087c71" stroke-width="1"/>
+<text x="188" y="128" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="50" lengthAdjust="spacingAndGlyphs">Central</text>
+<circle cx="245" cy="100" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>Museum</title></circle>
+<path d="M245 100L251 100" stroke="#087c71" stroke-width="1"/>
+<text x="282" y="100" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="56" lengthAdjust="spacingAndGlyphs">Museum</text>
+<circle cx="280" cy="128" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>City Hall</title></circle>
+<path d="M280 128L286 128" stroke="#087c71" stroke-width="1"/>
+<text x="317" y="128" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="56" lengthAdjust="spacingAndGlyphs">City Hall</text>
+<circle cx="158" cy="109" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>Old Town</title></circle>
+<path d="M158 109L152 109" stroke="#087c71" stroke-width="1"/>
+<text x="117" y="109" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="64" lengthAdjust="spacingAndGlyphs">Old Town</text>
+<circle cx="422" cy="197" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>Ferry</title></circle>
+<path d="M422 197L428 197" stroke="#087c71" stroke-width="1"/>
+<text x="449" y="197" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="36" lengthAdjust="spacingAndGlyphs">Ferry</text>
+<circle cx="317" cy="203" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>Glassworks</title></circle>
+<path d="M317 203L323 203" stroke="#087c71" stroke-width="1"/>
+<text x="364" y="203" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="77" lengthAdjust="spacingAndGlyphs">Glassworks</text>
+<circle cx="183" cy="158" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>Junction</title></circle>
+<path d="M183 158L177 158" stroke="#087c71" stroke-width="1"/>
+<text x="145" y="158" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="58" lengthAdjust="spacingAndGlyphs">Junction</text>
+<circle cx="95" cy="230" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>Sunset Park</title></circle>
+<path d="M95 230L89 230" stroke="#087c71" stroke-width="1"/>
+<text x="45" y="230" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="81" lengthAdjust="spacingAndGlyphs">Sunset Park</text>
+<circle cx="166" cy="237" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>Gallery</title></circle>
+<path d="M166 237L172 237" stroke="#087c71" stroke-width="1"/>
+<text x="199" y="237" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="48" lengthAdjust="spacingAndGlyphs">Gallery</text>
+<circle cx="222" cy="161" r="3" stroke="#bc542d" stroke-width="1.5" fill="#ffffff"><title>Theatre</title></circle>
+<circle cx="392" cy="70" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>North Dock</title></circle>
+<path d="M392 70L398 70" stroke="#087c71" stroke-width="1"/>
+<text x="440" y="70" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="79" lengthAdjust="spacingAndGlyphs">North Dock</text>
+<circle cx="122" cy="63" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>Orchard</title></circle>
+<path d="M122 63L128 63" stroke="#087c71" stroke-width="1"/>
+<text x="159" y="63" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="57" lengthAdjust="spacingAndGlyphs">Orchard</text>
+<circle cx="276" cy="150" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>Library</title></circle>
+<path d="M276 150L282 150" stroke="#087c71" stroke-width="1"/>
+<text x="309" y="150" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="49" lengthAdjust="spacingAndGlyphs">Library</text>
+<circle cx="480" cy="266" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>Lighthouse</title></circle>
+<path d="M480 266L474 266" stroke="#087c71" stroke-width="1"/>
+<text x="431" y="266" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="79" lengthAdjust="spacingAndGlyphs">Lighthouse</text>
+<circle cx="243" cy="178" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>Market</title></circle>
+<path d="M243 178L249 178" stroke="#087c71" stroke-width="1"/>
+<text x="276" y="178" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="48" lengthAdjust="spacingAndGlyphs">Market</text>
+<circle cx="356" cy="85" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>Aquarium</title></circle>
+<path d="M356 85L350 79" stroke="#087c71" stroke-width="1"/>
+<text x="313" y="69" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="67" lengthAdjust="spacingAndGlyphs">Aquarium</text>
+<circle cx="207" cy="106" r="3" stroke="#bc542d" stroke-width="1.5" fill="#ffffff"><title>Exchange</title></circle>
+<circle cx="351" cy="272" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>South Pier</title></circle>
+<path d="M351 272L345 272" stroke="#087c71" stroke-width="1"/>
+<text x="308" y="272" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="67" lengthAdjust="spacingAndGlyphs">South Pier</text>
+<circle cx="215" cy="148" r="3" stroke="#bc542d" stroke-width="1.5" fill="#ffffff"><title>Clock Tower</title></circle>
+<circle cx="385" cy="157" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>Marina</title></circle>
+<path d="M385 157L391 157" stroke="#087c71" stroke-width="1"/>
+<text x="417" y="157" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="46" lengthAdjust="spacingAndGlyphs">Marina</text>
+<circle cx="128" cy="190" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>Greenway</title></circle>
+<path d="M128 190L134 190" stroke="#087c71" stroke-width="1"/>
+<text x="171" y="190" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="68" lengthAdjust="spacingAndGlyphs">Greenway</text>
+<circle cx="436" cy="226" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>Tide Pool</title></circle>
+<path d="M436 226L430 226" stroke="#087c71" stroke-width="1"/>
+<text x="397" y="226" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="60" lengthAdjust="spacingAndGlyphs">Tide Pool</text>
+<circle cx="46" cy="131" r="3" stroke="#087c71" stroke-width="1.5" fill="#087c71"><title>West Gate</title></circle>
+<path d="M46 131L52 131" stroke="#087c71" stroke-width="1"/>
+<text x="90" y="131" text-anchor="middle" dominant-baseline="central" fill="#18364a" font-size="14" textLength="70" lengthAdjust="spacingAndGlyphs">West Gate</text>
+</g>
+<g transform="translate(24 452)" font-size="14" fill="#526979">
+<circle r="4" fill="#087c71"/><text x="12" y="5">Visible</text>
+<circle cx="100" r="4" stroke="#bc542d" fill="none" stroke-width="2"/><text x="112" y="5">Hidden</text>
+<rect x="198" y="-6" width="16" height="12" rx="2" fill="#dce5eb"/><text x="222" y="5">Reserved area</text>
+</g></svg>

@@ -1,0 +1,31 @@
+{
+  "width": 500, "height": 316,
+  "obstacles": [{"x": 12, "y": 278, "w": 94, "h": 24}, {"x": 307, "y": 12, "w": 178, "h": 22}],
+  "points": [
+    {"id": "harbor-01", "text": "Observatory", "x": 82, "y": 56, "w": 87, "h": 20, "priority": 3},
+    {"id": "harbor-02", "text": "East Pier", "x": 437, "y": 109, "w": 64, "h": 20, "priority": 4},
+    {"id": "harbor-03", "text": "Central", "x": 222, "y": 128, "w": 56, "h": 20, "priority": 5},
+    {"id": "harbor-04", "text": "Museum", "x": 245, "y": 100, "w": 62, "h": 20, "priority": 3},
+    {"id": "harbor-05", "text": "City Hall", "x": 280, "y": 128, "w": 62, "h": 20, "priority": 3},
+    {"id": "harbor-06", "text": "Old Town", "x": 158, "y": 109, "w": 70, "h": 20, "priority": 4},
+    {"id": "harbor-07", "text": "Ferry", "x": 422, "y": 197, "w": 42, "h": 20, "priority": 4},
+    {"id": "harbor-08", "text": "Glassworks", "x": 317, "y": 203, "w": 83, "h": 20, "priority": 2},
+    {"id": "harbor-09", "text": "Junction", "x": 183, "y": 158, "w": 64, "h": 20, "priority": 3},
+    {"id": "harbor-10", "text": "Sunset Park", "x": 95, "y": 230, "w": 87, "h": 20, "priority": 3},
+    {"id": "harbor-11", "text": "Gallery", "x": 166, "y": 237, "w": 54, "h": 20, "priority": 2},
+    {"id": "harbor-12", "text": "Theatre", "x": 222, "y": 161, "w": 60, "h": 20, "priority": 2},
+    {"id": "harbor-13", "text": "North Dock", "x": 392, "y": 70, "w": 85, "h": 20, "priority": 2},
+    {"id": "harbor-14", "text": "Orchard", "x": 122, "y": 63, "w": 63, "h": 20, "priority": 2},
+    {"id": "harbor-15", "text": "Library", "x": 276, "y": 150, "w": 55, "h": 20, "priority": 3},
+    {"id": "harbor-16", "text": "Lighthouse", "x": 480, "y": 266, "w": 85, "h": 20, "priority": 4},
+    {"id": "harbor-17", "text": "Market", "x": 243, "y": 178, "w": 54, "h": 20, "priority": 3},
+    {"id": "harbor-18", "text": "Aquarium", "x": 356, "y": 85, "w": 73, "h": 20, "priority": 2},
+    {"id": "harbor-19", "text": "Exchange", "x": 207, "y": 106, "w": 72, "h": 20, "priority": 1},
+    {"id": "harbor-20", "text": "South Pier", "x": 351, "y": 272, "w": 73, "h": 20, "priority": 2},
+    {"id": "harbor-21", "text": "Clock Tower", "x": 215, "y": 148, "w": 89, "h": 20, "priority": 1},
+    {"id": "harbor-22", "text": "Marina", "x": 385, "y": 157, "w": 52, "h": 20, "priority": 1},
+    {"id": "harbor-23", "text": "Greenway", "x": 128, "y": 190, "w": 74, "h": 20, "priority": 1},
+    {"id": "harbor-24", "text": "Tide Pool", "x": 436, "y": 226, "w": 66, "h": 20, "priority": 2},
+    {"id": "harbor-25", "text": "West Gate", "x": 46, "y": 131, "w": 76, "h": 20, "priority": 3}
+  ]
+}

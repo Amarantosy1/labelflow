@@ -6,6 +6,8 @@ import {
 }
 
 // Values
+pub fn compare(@labelflow.Scene) -> String raise @labelflow.InvalidScene
+
 pub fn render(@labelflow.Scene, strategy? : @labelflow.Strategy) -> String raise @labelflow.InvalidScene
 
 // Errors

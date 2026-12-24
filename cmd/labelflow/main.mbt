@@ -1,16 +1,20 @@
 ///|
-let usage = "Usage: labelflow FILE|- [--strategy right|greedy|repair] [--svg]"
+let usage = "Usage: labelflow FILE|- [--strategy right|greedy|repair] [--svg] | labelflow FILE|- --compare"
 
 ///|
 priv struct Options {
   file : String
   svg : Bool
+  compare : Bool
   strategy : @flow.Strategy
 }
 
 ///|
 fn options(args : ArrayView[String]) -> Options raise {
   guard args is [file, .. flags] else { fail(usage) }
+  if flags is ["--compare"] {
+    return { file, svg: false, compare: true, strategy: Repair, }
+  }
   let (flags, svg) = match flags {
     [.. rest, "--svg"] => (rest, true)
     _ => (flags, false)
@@ -21,7 +25,7 @@ fn options(args : ArrayView[String]) -> Options raise {
     ["--strategy", "greedy"] => Greedy
     _ => fail(usage)
   }
-  { file, strategy, svg, }
+  { file, strategy, svg, compare: false, }
 }
 
 ///|
@@ -39,6 +43,10 @@ async fn run(args : ArrayView[String]) -> Unit {
     }
   }
   let scene = @flow.Scene::parse(data[:])
+  if opts.compare {
+    println(@svg.compare(scene))
+    return
+  }
   if opts.svg {
     println(@svg.render(scene, strategy=opts.strategy))
     return
