@@ -98,6 +98,7 @@ pub fn Scene::candidates(Self, right_only? : Bool) -> Array[Candidates] raise In
 pub fn Scene::layout(Self, strategy? : Strategy) -> Layout raise InvalidScene
 pub fn Scene::parse(StringView) -> Self raise InvalidScene
 pub fn Scene::validate(Self) -> Unit raise InvalidScene
+pub fn Scene::verify(Self, Layout, strategy? : Strategy) -> Array[String] raise InvalidScene
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Strategy {
