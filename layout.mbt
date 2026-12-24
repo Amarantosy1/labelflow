@@ -1,9 +1,11 @@
 ///|
-/// Right uses one anchor per point; Greedy tries all eight.
+/// Right uses one anchor per point; Greedy tries all eight. Repair also moves
+/// one blocker at a time without dropping previously placed points.
 #derive(Eq, Debug)
 pub(all) enum Strategy {
   Right
   Greedy
+  Repair
 }
 
 ///|
@@ -48,7 +50,7 @@ fn Candidates::reason(self : Candidates) -> Reason {
 }
 
 ///|
-fn solve(groups : Array[Candidates]) -> Array[Placement?] {
+fn solve(groups : Array[Candidates], repair : Bool) -> Array[Placement?] {
   let order = Array::makei(groups.length(), i => i)
   order.sort_by((i, j) => {
     let by_priority = groups[j].point.priority.compare(groups[i].point.priority)
@@ -69,6 +71,24 @@ fn solve(groups : Array[Candidates]) -> Array[Placement?] {
       }
     }
   }
+  if repair {
+    for i in order {
+      if result[i] is None {
+        try_move(i, groups, result)
+      }
+    }
+    // A later move can unlock a position for an earlier point.
+    for i in order {
+      if result[i] is None {
+        for site in groups[i].choices {
+          if conflicts(site.rect, result) is Clear {
+            result[i] = Some(site)
+            break
+          }
+        }
+      }
+    }
+  }
   result
 }
 
@@ -76,10 +96,10 @@ fn solve(groups : Array[Candidates]) -> Array[Placement?] {
 /// Higher integer priority places first. Ties retain input order.
 pub fn Scene::layout(
   self : Scene,
-  strategy~ : Strategy = Greedy,
+  strategy~ : Strategy = Repair,
 ) -> Layout raise InvalidScene {
   let groups = self.candidates(right_only=strategy is Right)
-  let result = solve(groups)
+  let result = solve(groups, strategy is Repair)
   let placed = []
   let hidden = []
   for i, g in groups {
