@@ -1,5 +1,5 @@
 ///|
-let usage = "Usage: labelflow FILE|- [--geojson [--label FIELD]] [--strategy right|greedy|repair|dense] [--previous REPORT.json] [--svg] | labelflow FILE|- [--geojson [--label FIELD]] --compare"
+let usage = "Usage: labelflow FILE|- [--geojson [--label FIELD]] [--strategy right|greedy|repair|dense] [--locks LOCKS.json] [--previous REPORT.json] [--svg] | labelflow FILE|- [--geojson [--label FIELD]] --compare"
 
 ///|
 priv struct Options {
@@ -7,6 +7,7 @@ priv struct Options {
   geo_label : String?
   svg : Bool
   previous : String?
+  locks : String?
   compare : Bool
   strategy : @flow.Strategy
 }
@@ -25,6 +26,7 @@ fn options(args : ArrayView[String]) -> Options raise {
       file,
       geo_label,
       previous: None,
+      locks: None,
       svg: false,
       compare: true,
       strategy: Repair,
@@ -38,6 +40,10 @@ fn options(args : ArrayView[String]) -> Options raise {
     [.. rest, "--previous", path] if path != "-" => (rest, Some(path))
     _ => (flags, None)
   }
+  let (flags, locks) = match flags {
+    [.. rest, "--locks", path] if path != "-" => (rest, Some(path))
+    _ => (flags, None)
+  }
   let strategy : @flow.Strategy = match flags {
     [] | ["--strategy", "repair"] => Repair
     ["--strategy", "right"] => Right
@@ -45,7 +51,10 @@ fn options(args : ArrayView[String]) -> Options raise {
     ["--strategy", "dense"] => Dense
     _ => fail(usage)
   }
-  { file, geo_label, strategy, svg, previous, compare: false, }
+  if locks is Some(_) && !(strategy is Dense) {
+    fail(usage)
+  }
+  { file, geo_label, strategy, svg, previous, locks, compare: false, }
 }
 
 ///|
@@ -78,6 +87,19 @@ async fn run(args : ArrayView[String]) -> Unit {
       }
       Some(@flow.parse_anchors(old[:]))
     }
+  }
+  if opts.locks is Some(path) {
+    let raw = @fs.read_text(path[:]) catch {
+      e => fail("cannot read locks \{path}: \{e}")
+    }
+    let locks = @flow.parse_locks(raw[:])
+    if opts.svg {
+      println(@svg.render_locked(scene, locks, previous?))
+    } else {
+      let plan = scene.locked_layout(locks, previous?)
+      println(scene.leader_report(plan, locks~).stringify(indent=2))
+    }
+    return
   }
   if opts.svg {
     println(

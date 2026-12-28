@@ -6,6 +6,7 @@ pub fn Reason::name(self : Reason) -> String {
     Marker => "marker"
     Mixed => "mixed"
     Conflict => "conflict"
+    Locked => "locked"
   }
 }
 
@@ -38,6 +39,7 @@ pub fn Layout::report(self : Layout) -> Json {
 pub fn Scene::leader_report(
   self : Scene,
   plan : Layout,
+  locks~ : Array[LabelLock] = [],
 ) -> Json raise InvalidScene {
   let points : Map[String, Point] = Map([])
   for p in self.points {
@@ -47,6 +49,14 @@ pub fn Scene::leader_report(
   guard report is Object(fields) && fields.get("placed") is Some(Array(rows)) else {
     raise InvalidScene("invalid layout report")
   }
+  fields["locks"] = Json::array(
+    locks.map(lock => {
+      match lock.position {
+        None => { "id": lock.id }
+        Some((a, gap)) => { "id": lock.id, "anchor": a.name(), "gap": gap }
+      }
+    }),
+  )
   for i, site in plan.placed {
     guard points.get(site.id) is Some(p) && rows[i] is Object(row) else {
       raise InvalidScene("missing point: \{site.id}")

@@ -83,3 +83,13 @@ fn document(scene : @flow.Scene, plan : @flow.Layout) -> String {
     $|\{layer(scene,plan)}</svg>
   )
 }
+
+///|
+/// Render a dense frame with stable point-relative reservations.
+pub fn render_locked(
+  scene : @flow.Scene,
+  locks : Array[@flow.LabelLock],
+  previous? : Map[String, @flow.Anchor],
+) -> String raise @flow.InvalidScene {
+  document(scene, scene.locked_layout(locks, previous?))
+}

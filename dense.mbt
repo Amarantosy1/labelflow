@@ -70,19 +70,32 @@ fn Routes::blocked(
 fn solve_dense(
   groups : Array[Candidates],
   previous? : Map[String, Anchor],
-) -> Layout {
+  locks~ : Array[LabelLock] = [],
+) -> Layout raise InvalidScene {
+  let routes = Routes::new(groups.length())
+  let pinned = reserve(groups, locks, routes)
   let compact = groups.map(g => {
     ..g,
-    choices: g.choices.filter(s => g.point.leader(s).gap() == 6),
+    choices: if pinned.contains(g.point.id) {
+      []
+    } else {
+      g.choices.filter(s => {
+        g.point.leader(s).gap() == 6 &&
+        (pinned.is_empty() || !routes.blocked(g.point, s))
+      })
+    },
   })
   let result = solve(compact, true)
-  let routes = Routes::new(groups.length())
   for i, site in result {
-    if site is Some(p) {
+    if pinned.get(groups[i].point.id) is Some(chosen) {
+      result[i] = chosen
+    } else if site is Some(p) {
       routes.put(i, groups[i].point, p)
     }
   }
-  let order = priority_order(groups)
+  let order = priority_order(groups).filter(i => {
+    !pinned.contains(groups[i].point.id)
+  })
   fn fill() {
     for i in order {
       if result[i] is Some(_) {
@@ -121,5 +134,11 @@ fn solve_dense(
     }
     fill()
   }
-  to_layout(groups, result)
+  let plan = to_layout(groups, result)
+  for i, h in plan.hidden {
+    if pinned.contains(h.id) {
+      plan.hidden[i] = { ..h, reason: Locked, }
+    }
+  }
+  plan
 }

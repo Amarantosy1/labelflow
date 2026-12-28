@@ -28,17 +28,22 @@ pub fn parse_anchors(
     guard valid_name(hint.id) && !history.contains(hint.id) else {
       raise InvalidScene("previous placed[\{i}]: invalid or duplicate id")
     }
-    history[hint.id] = match hint.anchor {
-      "E" => E
-      "W" => W
-      "N" => N
-      "S" => S
-      "NE" => NE
-      "NW" => NW
-      "SE" => SE
-      "SW" => SW
-      _ => raise InvalidScene("previous placed[\{i}]: invalid anchor")
-    }
+    history[hint.id] = read_anchor(hint.anchor, "previous placed[\{i}]")
   }
   history
+}
+
+///|
+fn read_anchor(text : String, path : String) -> Anchor raise InvalidScene {
+  match text {
+    "E" => E
+    "W" => W
+    "N" => N
+    "S" => S
+    "NE" => NE
+    "NW" => NW
+    "SE" => SE
+    "SW" => SW
+    _ => raise InvalidScene("\{path}: invalid anchor")
+  }
 }

@@ -78,3 +78,29 @@ pub fn protect_features(
     _ => "{\"error\":\"invalid map features\"}"
   }
 }
+
+///|
+/// Keep the original three-argument export backwards compatible.
+#export_name("place_locked")
+pub fn place_locked(
+  input : String,
+  raw_locks : String,
+  previous : String,
+) -> String {
+  try {
+    let scene = @flow.Scene::parse(input[:])
+    let locks = @flow.parse_locks(raw_locks[:])
+    let previous = if previous.is_empty() {
+      None
+    } else {
+      Some(@flow.parse_anchors(previous[:]))
+    }
+    let plan = scene.locked_layout(locks, previous?)
+    scene.leader_report(plan, locks~).stringify()
+  } catch {
+    @flow.InvalidScene(message) => {
+      let err : @json.Json = { "error": message }
+      err.stringify()
+    }
+  }
+}

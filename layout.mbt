@@ -19,6 +19,7 @@ pub(all) enum Reason {
   Marker
   Mixed
   Conflict
+  Locked
 }
 
 ///|

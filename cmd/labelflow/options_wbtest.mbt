@@ -50,3 +50,16 @@ test "GeoJSON field selection composes with existing output flags" {
     assert_true((Some(options(args[:])) catch { _ => None }) is None)
   }
 }
+
+///|
+test "only dense accepts lock reservations and may combine them with history" {
+  let opts = options([
+    "-", "--strategy", "dense", "--locks", "p.json", "--previous", "r.json", "--svg",
+  ])
+  assert_true(
+    opts.strategy is Dense && opts.locks == Some("p.json") && opts.svg,
+  )
+  assert_true(
+    (Some(options(["-", "--locks", "p.json"])) catch { _ => None }) is None,
+  )
+}

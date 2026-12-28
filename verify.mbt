@@ -6,12 +6,20 @@ pub fn Scene::verify(
   self : Scene,
   plan : Layout,
   strategy~ : Strategy = Repair,
+  locks~ : Array[LabelLock] = [],
 ) -> Array[String] raise InvalidScene {
   let groups = self.collect_candidates(
     strategy is Right,
     true,
     dense=strategy is Dense,
   )
+  let pins : Map[String, Placement?] = if locks.is_empty() {
+    Map([])
+  } else if strategy is Dense {
+    reserve(groups, locks, Routes::new(groups.length()))
+  } else {
+    raise InvalidScene("locks require the dense strategy")
+  }
   let routes = if strategy is Dense {
     Some(Routes::new(plan.placed.length()))
   } else {
@@ -34,6 +42,9 @@ pub fn Scene::verify(
       errors.push("duplicate id: \{p.id}")
     }
     seen[p.id] = true
+    if pins.get(p.id) is Some(expected) && expected != Some(p) {
+      errors.push("violated lock: \{p.id}")
+    }
     guard g.choices.contains(p) else {
       errors.push("invalid anchor or blocked box: \{p.id}")
       continue
@@ -67,6 +78,12 @@ pub fn Scene::verify(
       errors.push("duplicate id: \{h.id}")
     }
     seen[h.id] = true
+    if pins.get(h.id) is Some(expected) {
+      if expected is Some(_) || h.reason != Locked {
+        errors.push("violated lock: \{h.id}")
+      }
+      continue
+    }
     if h.reason != g.reason() {
       errors.push("wrong reason: \{h.id}")
     }

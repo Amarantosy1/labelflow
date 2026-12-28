@@ -5,7 +5,7 @@ import { prepareAtlas, baseLayers, protectedBoxes, affectedLabels } from './atla
 import { camera, mapScene, prepareMap, prepareImported } from './map.mjs';
 
 const js = readFileSync('_build/js/release/build/web/web.js');
-const { project_geo, place, import_geojson, protect_features } = await import('data:text/javascript;base64,' + js.toString('base64'));
+const { project_geo, place, import_geojson, protect_features, place_locked } = await import('data:text/javascript;base64,' + js.toString('base64'));
 const data = JSON.parse(readFileSync('examples/geo/japan.json'));
 const map = prepareMap(data,project_geo);
 assert.match(JSON.parse(project_geo('[[0,95]]')).error,/invalid/);
@@ -188,3 +188,19 @@ for (const [project,w,h] of [[map,760,480],[map,400,390],[local,760,480]]) {
   }
 }
 console.log('Protected maps: 60 reports checked against source segments, lake fill and airport symbols');
+
+const locksFile='examples/stations-locks.json';
+const lockText=readFileSync(locksFile,'utf8');
+const locked=JSON.parse(place_locked(JSON.stringify(desktop),lockText,''));
+const lockArgs=[path,'--geojson','--strategy','dense','--locks',locksFile];
+const nativeCLI='_build/native/release/build/cmd/labelflow/labelflow.exe';
+assert.deepEqual(locked,JSON.parse(execFileSync(nativeCLI,lockArgs)));
+assert.deepEqual(locked.locks,JSON.parse(lockText));
+const plaza=locked.placed.find(p=>p.id==='S08');
+assert.equal(plaza.anchor,'N');
+assert.equal(plaza.gap,36);
+assert.ok(locked.placed.some(p=>p.id==='S09'));
+const {x1,y1,x2,y2}=plaza.leader;
+assert.ok(execFileSync(nativeCLI,[...lockArgs,'--svg'],{encoding:'utf8'}).includes('M'+x1+' '+y1+'L'+x2+' '+y2));
+assert.match(JSON.parse(place_locked(JSON.stringify(desktop),'[{"id":"X","gap":9}]','')).error,/anchor/);
+console.log('Locks: CLI, SVG and JS agree on exact, prioritized and invalid locks');
