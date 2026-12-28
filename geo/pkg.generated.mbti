@@ -3,9 +3,12 @@ package "Amarantosy1/labelflow/geo"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
+pub fn parse_geojson(StringView, label? : String, max_points? : Int32) -> Array[Location] raise InvalidGeoJSON
+
 pub fn project(Double, Double) -> (Double, Double) raise InvalidCoordinate
 
 // Errors
@@ -14,7 +17,19 @@ pub suberror InvalidCoordinate {
   InvalidCoordinate(String)
 }
 
+#derive(@debug.Debug)
+pub suberror InvalidGeoJSON {
+  InvalidGeoJSON(String)
+}
+
 // Types and methods
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct Location {
+  id : String
+  name : String
+  coordinates : (Double, Double)
+  priority : Int32
+}
 
 // Type aliases
 
