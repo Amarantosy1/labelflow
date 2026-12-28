@@ -26,6 +26,14 @@ pub suberror InvalidGeoJSON {
 }
 
 // Types and methods
+#derive(@json.FromJson)
+pub(all) struct Features {
+  symbols : Array[(Double, Double)]
+  lines : Array[Array[(Double, Double)]]
+  areas : Array[Array[Array[(Double, Double)]]]
+}
+pub fn Features::obstacles(Self, Int32, Int32, symbol_radius? : Double, line_padding? : Double) -> Array[@labelflow.Rect] raise InvalidCoordinate
+
 pub struct FittedMap {
   center : (Double, Double)
   world_size : Double

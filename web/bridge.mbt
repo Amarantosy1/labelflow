@@ -61,3 +61,19 @@ pub fn import_geojson(input : String, label : String) -> String {
     }
   }
 }
+
+///|
+/// Convert visible map features to the same obstacles used by the Native API.
+#export_name("protect_features")
+pub fn protect_features(
+  input : String,
+  width : Int32,
+  height : Int32,
+) -> String {
+  try {
+    let features : @geo.Features = @json.from_json(@json.parse(input[:]))
+    @json.to_json(features.obstacles(width, height)).stringify()
+  } catch {
+    _ => "{\"error\":\"invalid map features\"}"
+  }
+}
