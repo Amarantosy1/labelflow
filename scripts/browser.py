@@ -1,10 +1,14 @@
 """Exercise the built HTML via a temporary, offline Chromium profile."""
+import argparse
 import html
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--preview", action="store_true", help="also render the desktop README preview to _build/japan.png")
+args = parser.parse_args()
 chrome = (shutil.which("google-chrome") or shutil.which("chromium") or
           "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
 page = Path("_build/LabelFlow.html").read_text(encoding="utf-8")
@@ -117,3 +121,14 @@ with tempfile.TemporaryDirectory() as tmp:
         detail = failure[1].split(b'"',1)[0] if len(failure)>1 else proc.stderr[-700:]
         raise RuntimeError("HTML smoke test failed. " + detail.decode(errors="replace"))
     print("Chrome: responsive viewport, drag gestures, GeoJSON, scenes, strategy switch and 33-frame replay passed")
+
+    if args.preview:
+        output = Path(tmp) / "japan.png"
+        subprocess.run([chrome, "--headless", "--disable-background-networking",
+                        "--no-first-run", "--disable-sync", f"--user-data-dir={tmp}/profile",
+                        "--window-size=1340,1100", "--force-device-scale-factor=1",
+                        "--hide-scrollbars", "--virtual-time-budget=1500",
+                        f"--screenshot={output}", Path("_build/LabelFlow.html").resolve().as_uri()],
+                       check=True, timeout=45, capture_output=True)
+        shutil.copyfile(output, "_build/japan.png")
+        print("Rendered _build/japan.png")
