@@ -137,6 +137,24 @@ function verifyGeography(base,plan) {
   }
 }
 
+function verifyLeaders(scene,plan) {
+  for (const {id,leader,gap,rect} of plan.placed) {
+    const {x1,y1,x2,y2}=leader;
+    const point=scene.points.find(p=>p.id===id);
+    assert.deepEqual([x1,y1],[point.x,point.y]);
+    assert.equal(gap,Math.max(Math.abs(x1-x2),Math.abs(y1-y2)));
+    assert.equal(x2,Math.max(rect.x,Math.min(rect.x+rect.w,x1)));
+    assert.equal(y2,Math.max(rect.y,Math.min(rect.y+rect.h,y1)));
+    if (gap<=6) continue;
+    for (const other of plan.placed) {
+      if (other.id!==id) assert.ok(!hits([x1,y1],[x2,y2],other.rect));
+    }
+    for (const p of scene.points) {
+      if (p.id!==id) assert.ok(!hits([x1,y1],[x2,y2],{x:p.x-5,y:p.y-5,w:10,h:10}));
+    }
+  }
+}
+
 for (const [project,w,h] of [[map,760,480],[map,400,390],[local,760,480]]) {
   let previous='';
   for (const [z,x,y] of [[1,0,0],[1,17,-27],[1.5,0,25],[4,tokyo.x,tokyo.y],[1,0,0]]) {
@@ -153,13 +171,20 @@ for (const [project,w,h] of [[map,760,480],[map,400,390],[local,760,480]]) {
       assert.equal(JSON.parse(place(JSON.stringify({...scene,obstacles:water}),'repair','')).visible,45);
       assert.equal(JSON.parse(place(input,'repair','')).visible,40);
     }
-    for (const mode of ['right','greedy','repair']) {
+    for (const mode of ['right','greedy','repair','dense']) {
       const report=JSON.parse(place(input,mode,previous));
       assert.equal(report.total,scene.points.length);
       assert.equal(affectedLabels(report,boxes).size,0);
       verifyGeography(layers,report);
-      if (mode==='repair') previous=JSON.stringify(report);
+      if (mode==='dense') {
+        verifyLeaders(scene,report);
+        if (project===map && w===760 && (!previous || z===4)) {
+          assert.equal(report.visible,z===4?10:45);
+          assert.ok(report.placed.some(p=>p.id===tokyo.id && p.gap>6));
+        }
+        previous=JSON.stringify(report);
+      }
     }
   }
 }
-console.log('Protected maps: 45 reports checked against source segments, lake fill and airport symbols');
+console.log('Protected maps: 60 reports checked against source segments, lake fill and airport symbols');

@@ -37,8 +37,9 @@ fn layer(scene : @flow.Scene, plan : @flow.Layout) -> String {
     )
     if names.get(p.id) is Some(site) {
       let r = site.rect
-      let x = p.x.clamp(min=r.x, max=r.x + r.w)
-      let y = p.y.clamp(min=r.y, max=r.y + r.h)
+      let line = p.leader(site)
+      let x = line.x2
+      let y = line.y2
       let size = (r.h * 7 / 10).clamp(min=1, max=15)
       let len = (r.w - 6).clamp(min=1, max=r.w)
       out.write_string(

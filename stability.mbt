@@ -43,6 +43,12 @@ pub fn Scene::relayout(
   previous : Map[String, Anchor],
   strategy~ : Strategy = Repair,
 ) -> Layout raise InvalidScene {
+  if strategy is Dense {
+    return self.audit_result(
+      solve_dense(self.dense_candidates(), previous~),
+      strategy,
+    )
+  }
   let groups = self.candidates(right_only=strategy is Right)
   let result = solve(groups, strategy is Repair, previous~)
   let plan = to_layout(groups, result)

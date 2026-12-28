@@ -69,3 +69,11 @@ fn Leader::hits(self : Leader, r : Rect) -> Bool {
     self.side(r.x, r.y) * self.side(right, bottom) <= 0
   }
 }
+
+///|
+/// Endpoint contacts and collinear overlaps count too.
+fn Leader::crosses(self : Leader, b : Leader) -> Bool {
+  self.bounds().overlaps(b.bounds()) &&
+  self.side(b.x1, b.y1) * self.side(b.x2, b.y2) <= 0 &&
+  b.side(self.x1, self.y1) * b.side(self.x2, self.y2) <= 0
+}

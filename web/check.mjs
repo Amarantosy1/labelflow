@@ -9,7 +9,7 @@ const binary = '_build/native/release/build/cmd/labelflow/labelflow.exe';
 for (const name of ['harbor', 'scatter', 'board', 'japan']) {
   const path = 'examples/' + name + '.json';
   const input = readFileSync(path, 'utf8');
-  for (const mode of ['right', 'greedy', 'repair']) {
+  for (const mode of ['right', 'greedy', 'repair', 'dense']) {
     const native = JSON.parse(execFileSync(binary, [path, '--strategy', mode]));
     assert.deepEqual(JSON.parse(place(input, mode, '')), native);
   }
@@ -22,4 +22,4 @@ assert.equal(JSON.parse(place(scene(62), 'repair', old)).placed[0].anchor, 'W');
 assert.match(JSON.parse(place('{', 'right', '')).error, /invalid JSON/);
 assert.match(JSON.parse(place(scene(62), 'bad', '')).error, /strategy/);
 assert.match(JSON.parse(place(scene(62), 'repair', '{}')).error, /previous/);
-console.log('JS export matches 12 native reports, preserves history and rejects invalid input');
+console.log('JS export matches 16 native reports, preserves history and rejects invalid input');

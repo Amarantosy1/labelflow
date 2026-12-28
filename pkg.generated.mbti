@@ -112,6 +112,7 @@ pub fn Scene::candidates(Self, right_only? : Bool) -> Array[Candidates] raise In
 pub fn Scene::checked_layout(Self, strategy? : Strategy) -> Layout raise InvalidScene
 pub fn Scene::dense_candidates(Self) -> Array[Candidates] raise InvalidScene
 pub fn Scene::layout(Self, strategy? : Strategy) -> Layout raise InvalidScene
+pub fn Scene::leader_report(Self, Layout) -> @json.Json raise InvalidScene
 pub fn Scene::parse(StringView) -> Self raise InvalidScene
 pub fn Scene::relayout(Self, Map[String, Anchor], strategy? : Strategy) -> Layout raise InvalidScene
 pub fn Scene::validate(Self) -> Unit raise InvalidScene
@@ -122,6 +123,7 @@ pub(all) enum Strategy {
   Right
   Greedy
   Repair
+  Dense
 }
 
 // Type aliases

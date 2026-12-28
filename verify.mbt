@@ -7,7 +7,16 @@ pub fn Scene::verify(
   plan : Layout,
   strategy~ : Strategy = Repair,
 ) -> Array[String] raise InvalidScene {
-  let groups = self.candidates(right_only=strategy is Right)
+  let groups = self.collect_candidates(
+    strategy is Right,
+    true,
+    dense=strategy is Dense,
+  )
+  let routes = if strategy is Dense {
+    Some(Routes::new(plan.placed.length()))
+  } else {
+    None
+  }
   let input : Map[String, Candidates] = Map([])
   let seen : Map[String, Bool] = Map([])
   let errors = []
@@ -41,6 +50,12 @@ pub fn Scene::verify(
       errors.push("overlap: \{p.id} and \{plan.placed[j].id}")
     }
     overlaps.clear()
+    if routes is Some(index) {
+      if index.blocked(g.point, p) && !accepted.intersects(p.rect) {
+        errors.push("leader conflict: \{p.id}")
+      }
+      index.put(i, g.point, p)
+    }
     accepted.insert(i, p.rect)
   }
   for h in plan.hidden {
@@ -56,7 +71,11 @@ pub fn Scene::verify(
       errors.push("wrong reason: \{h.id}")
     }
     for choice in g.choices {
-      if !accepted.intersects(choice.rect) {
+      let free = match routes {
+        Some(index) => !index.blocked(g.point, choice)
+        None => !accepted.intersects(choice.rect)
+      }
+      if free {
         errors.push("free anchor for hidden label: \{h.id}")
         break
       }

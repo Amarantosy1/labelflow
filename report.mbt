@@ -31,3 +31,29 @@ pub fn Layout::report(self : Layout) -> Json {
     "hidden": Json::array(hidden),
   }
 }
+
+///|
+/// Extend a report with attachment distances and exact connector endpoints.
+/// The caller supplies a layout for this scene, so no pixel origin is inferred.
+pub fn Scene::leader_report(
+  self : Scene,
+  plan : Layout,
+) -> Json raise InvalidScene {
+  let points : Map[String, Point] = Map([])
+  for p in self.points {
+    points[p.id] = p
+  }
+  let report = plan.report()
+  guard report is Object(fields) && fields.get("placed") is Some(Array(rows)) else {
+    raise InvalidScene("invalid layout report")
+  }
+  for i, site in plan.placed {
+    guard points.get(site.id) is Some(p) && rows[i] is Object(row) else {
+      raise InvalidScene("missing point: \{site.id}")
+    }
+    let leader = p.leader(site)
+    row["gap"] = @json.to_json(leader.gap())
+    row["leader"] = @json.to_json(leader)
+  }
+  report
+}

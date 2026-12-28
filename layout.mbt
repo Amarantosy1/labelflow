@@ -1,11 +1,13 @@
 ///|
 /// Right uses one anchor per point; Greedy tries all eight. Repair also moves
 /// one blocker at a time without dropping previously placed points.
+/// Dense adds routed, variable-distance placements after repair.
 #derive(Eq, Debug)
 pub(all) enum Strategy {
   Right
   Greedy
   Repair
+  Dense
 }
 
 ///|
@@ -50,12 +52,7 @@ fn Candidates::reason(self : Candidates) -> Reason {
 }
 
 ///|
-fn solve(
-  groups : Array[Candidates],
-  repair : Bool,
-  indexed~ : Bool = true,
-  previous? : Map[String, Anchor],
-) -> Array[Placement?] {
+fn priority_order(groups : Array[Candidates]) -> Array[Int32] {
   let order = Array::makei(groups.length(), i => i)
   order.sort_by((i, j) => {
     let by_priority = groups[j].point.priority.compare(groups[i].point.priority)
@@ -65,6 +62,17 @@ fn solve(
       i.compare(j)
     }
   })
+  order
+}
+
+///|
+fn solve(
+  groups : Array[Candidates],
+  repair : Bool,
+  indexed~ : Bool = true,
+  previous? : Map[String, Anchor],
+) -> Array[Placement?] {
+  let order = priority_order(groups)
   let result : Array[Placement?] = Array::make(groups.length(), None)
   let occupied = RectIndex::new(groups.length(), indexed)
   for i in order {
@@ -109,6 +117,9 @@ pub fn Scene::layout(
   self : Scene,
   strategy~ : Strategy = Repair,
 ) -> Layout raise InvalidScene {
+  if strategy is Dense {
+    return solve_dense(self.dense_candidates())
+  }
   let groups = self.candidates(right_only=strategy is Right)
   let result = solve(groups, strategy is Repair)
   to_layout(groups, result)

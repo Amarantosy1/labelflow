@@ -1,5 +1,5 @@
 ///|
-let usage = "Usage: labelflow FILE|- [--geojson [--label FIELD]] [--strategy right|greedy|repair] [--previous REPORT.json] [--svg] | labelflow FILE|- [--geojson [--label FIELD]] --compare"
+let usage = "Usage: labelflow FILE|- [--geojson [--label FIELD]] [--strategy right|greedy|repair|dense] [--previous REPORT.json] [--svg] | labelflow FILE|- [--geojson [--label FIELD]] --compare"
 
 ///|
 priv struct Options {
@@ -42,6 +42,7 @@ fn options(args : ArrayView[String]) -> Options raise {
     [] | ["--strategy", "repair"] => Repair
     ["--strategy", "right"] => Right
     ["--strategy", "greedy"] => Greedy
+    ["--strategy", "dense"] => Dense
     _ => fail(usage)
   }
   { file, geo_label, strategy, svg, previous, compare: false, }
@@ -92,7 +93,13 @@ async fn run(args : ArrayView[String]) -> Unit {
     None => scene.checked_layout(strategy=opts.strategy)
     Some(history) => scene.relayout(history, strategy=opts.strategy)
   }
-  println(plan.report().stringify(indent=2))
+  println(
+    (if opts.strategy is Dense {
+      scene.leader_report(plan)
+    } else {
+      plan.report()
+    }).stringify(indent=2),
+  )
 }
 
 ///|

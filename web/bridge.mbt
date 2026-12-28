@@ -9,6 +9,7 @@ pub fn place(input : String, mode : String, previous : String) -> String {
       "right" => Right
       "greedy" => Greedy
       "repair" => Repair
+      "dense" => Dense
       _ => return "{\"error\":\"unknown strategy\"}"
     }
     let plan = if previous.is_empty() {
@@ -16,7 +17,7 @@ pub fn place(input : String, mode : String, previous : String) -> String {
     } else {
       scene.relayout(@flow.parse_anchors(previous[:]), strategy~)
     }
-    plan.report().stringify()
+    (if strategy is Dense { scene.leader_report(plan) } else { plan.report() }).stringify()
   } catch {
     @flow.InvalidScene(message) => {
       let err : @json.Json = { "error": message }
