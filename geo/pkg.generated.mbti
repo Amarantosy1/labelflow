@@ -2,11 +2,14 @@
 package "Amarantosy1/labelflow/geo"
 
 import {
+  "Amarantosy1/labelflow",
   "moonbitlang/core/debug",
   "moonbitlang/core/json",
 }
 
 // Values
+pub fn fit_points(Array[Location], width? : Int32, height? : Int32) -> FittedMap raise InvalidGeoJSON
+
 pub fn parse_geojson(StringView, label? : String, max_points? : Int32) -> Array[Location] raise InvalidGeoJSON
 
 pub fn project(Double, Double) -> (Double, Double) raise InvalidCoordinate
@@ -23,6 +26,11 @@ pub suberror InvalidGeoJSON {
 }
 
 // Types and methods
+pub struct FittedMap {
+  scene : @labelflow.Scene
+  positions : Array[(Double, Double)]
+}
+
 #derive(Eq, @debug.Debug, @json.ToJson)
 pub(all) struct Location {
   id : String

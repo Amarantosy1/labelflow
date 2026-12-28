@@ -1,4 +1,6 @@
 import {
+  "moonbitlang/core/cmp",
+  "Amarantosy1/labelflow" @flow,
   "moonbitlang/core/math",
   "moonbitlang/core/json",
 }
