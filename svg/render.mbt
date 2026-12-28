@@ -59,6 +59,21 @@ pub fn render(
   strategy~ : @flow.Strategy = Repair,
 ) -> String raise @flow.InvalidScene {
   let plan = scene.checked_layout(strategy~)
+  document(scene, plan)
+}
+
+///|
+/// Render a checked frame with the same history semantics as Scene::relayout.
+pub fn render_frame(
+  scene : @flow.Scene,
+  previous : Map[String, @flow.Anchor],
+  strategy~ : @flow.Strategy = Repair,
+) -> String raise @flow.InvalidScene {
+  document(scene, scene.relayout(previous, strategy~))
+}
+
+///|
+fn document(scene : @flow.Scene, plan : @flow.Layout) -> String {
   let w = scene.width
   let h = scene.height
   (

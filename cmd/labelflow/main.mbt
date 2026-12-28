@@ -1,10 +1,11 @@
 ///|
-let usage = "Usage: labelflow FILE|- [--strategy right|greedy|repair] [--svg] | labelflow FILE|- --compare"
+let usage = "Usage: labelflow FILE|- [--strategy right|greedy|repair] [--previous REPORT.json] [--svg] | labelflow FILE|- --compare"
 
 ///|
 priv struct Options {
   file : String
   svg : Bool
+  previous : String?
   compare : Bool
   strategy : @flow.Strategy
 }
@@ -13,11 +14,21 @@ priv struct Options {
 fn options(args : ArrayView[String]) -> Options raise {
   guard args is [file, .. flags] else { fail(usage) }
   if flags is ["--compare"] {
-    return { file, svg: false, compare: true, strategy: Repair, }
+    return {
+      file,
+      previous: None,
+      svg: false,
+      compare: true,
+      strategy: Repair,
+    }
   }
   let (flags, svg) = match flags {
     [.. rest, "--svg"] => (rest, true)
     _ => (flags, false)
+  }
+  let (flags, previous) = match flags {
+    [.. rest, "--previous", path] if path != "-" => (rest, Some(path))
+    _ => (flags, None)
   }
   let strategy : @flow.Strategy = match flags {
     [] | ["--strategy", "repair"] => Repair
@@ -25,7 +36,7 @@ fn options(args : ArrayView[String]) -> Options raise {
     ["--strategy", "greedy"] => Greedy
     _ => fail(usage)
   }
-  { file, strategy, svg, compare: false, }
+  { file, strategy, svg, previous, compare: false, }
 }
 
 ///|
@@ -47,11 +58,29 @@ async fn run(args : ArrayView[String]) -> Unit {
     println(@svg.compare(scene))
     return
   }
+  let previous = match opts.previous {
+    None => None
+    Some(path) => {
+      let old = @fs.read_text(path[:]) catch {
+        e => fail("cannot read previous report \{path}: \{e}")
+      }
+      Some(@flow.parse_anchors(old[:]))
+    }
+  }
   if opts.svg {
-    println(@svg.render(scene, strategy=opts.strategy))
+    println(
+      match previous {
+        None => @svg.render(scene, strategy=opts.strategy)
+        Some(history) =>
+          @svg.render_frame(scene, history, strategy=opts.strategy)
+      },
+    )
     return
   }
-  let plan = scene.checked_layout(strategy=opts.strategy)
+  let plan = match previous {
+    None => scene.checked_layout(strategy=opts.strategy)
+    Some(history) => scene.relayout(history, strategy=opts.strategy)
+  }
   println(plan.report().stringify(indent=2))
 }
 

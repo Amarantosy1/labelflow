@@ -1,0 +1,44 @@
+///|
+#derive(FromJson)
+priv struct AnchorHint {
+  id : String
+  anchor : String
+}
+
+///|
+#derive(FromJson)
+priv struct PriorReport {
+  placed : Array[AnchorHint]
+}
+
+///|
+/// Read just the visible ID/direction pairs from a report. Old rectangles
+/// are intentionally ignored. Reject ambiguous IDs and unknown directions.
+pub fn parse_anchors(
+  input : StringView,
+) -> Map[String, Anchor] raise InvalidScene {
+  let value = @json.parse(input, reject_duplicate_keys=true) catch {
+    err => raise InvalidScene("invalid previous JSON: \{err}")
+  }
+  let report : PriorReport = @json.from_json(value) catch {
+    err => raise InvalidScene("invalid previous report: \{err}")
+  }
+  let history : Map[String, Anchor] = Map([])
+  for i, hint in report.placed {
+    guard valid_name(hint.id) && !history.contains(hint.id) else {
+      raise InvalidScene("previous placed[\{i}]: invalid or duplicate id")
+    }
+    history[hint.id] = match hint.anchor {
+      "E" => E
+      "W" => W
+      "N" => N
+      "S" => S
+      "NE" => NE
+      "NW" => NW
+      "SE" => SE
+      "SW" => SW
+      _ => raise InvalidScene("previous placed[\{i}]: invalid anchor")
+    }
+  }
+  history
+}
