@@ -71,7 +71,7 @@ const local = prepareImported(imported);
 const desktop = mapScene(local,camera(local,760,480,1,0,0));
 assert.deepEqual(desktop,imported.scene);
 assert.equal(mapScene(local,camera(local,400,390,1,0,0)).points.length,20);
-for (const mode of ['right','greedy','repair']) {
+for (const mode of ['right','greedy','repair','dense']) {
   const native = execFileSync('_build/native/release/build/cmd/labelflow/labelflow.exe',
     [path,'--geojson','--strategy',mode]);
   assert.deepEqual(JSON.parse(place(JSON.stringify(desktop),mode,'')),JSON.parse(native));
@@ -82,7 +82,7 @@ assert.equal(JSON.parse(import_geojson(JSON.stringify(row),'station')).locations
 assert.match(JSON.parse(import_geojson(sample,'station')).error,/features\[0\].properties.station/);
 const tooMany = {type:'FeatureCollection',features:Array(1001).fill(row)};
 assert.match(JSON.parse(import_geojson(JSON.stringify(tooMany),'station')).error,/1000/);
-console.log('GeoJSON: all three Native reports match desktop, field and size checks passed');
+console.log('GeoJSON: all four Native reports match desktop, field and size checks passed');
 
 function atLocations(coords) {
   const features=coords.map((coordinates,i)=>({type:'Feature',geometry:{type:'Point',coordinates},properties:{name:String(i)}}));
@@ -138,6 +138,9 @@ function verifyGeography(base,plan) {
 }
 
 function verifyLeaders(scene,plan) {
+  // Integer endpoints and slopes 0, ±1 or vertical imply all intersections
+  // lie on the half-pixel lattice. Include stubs, but allow stub/stub pairs.
+  const occupied = new Map();
   for (const {id,leader,gap,rect} of plan.placed) {
     const {x1,y1,x2,y2}=leader;
     const point=scene.points.find(p=>p.id===id);
@@ -145,6 +148,15 @@ function verifyLeaders(scene,plan) {
     assert.equal(gap,Math.max(Math.abs(x1-x2),Math.abs(y1-y2)));
     assert.equal(x2,Math.max(rect.x,Math.min(rect.x+rect.w,x1)));
     assert.equal(y2,Math.max(rect.y,Math.min(rect.y+rect.h,y1)));
+    assert.ok([6,12,18,26,36,48,64].includes(gap));
+    const dx=(x2-x1)/gap, dy=(y2-y1)/gap;
+    assert.ok(Number.isInteger(dx) && Number.isInteger(dy));
+    for (let i=0;i<=2*gap;i++) {
+      const key=[2*x1+i*dx,2*y1+i*dy].join(',');
+      const other=occupied.get(key);
+      assert.ok(!other || (other.gap===6 && gap===6),id+' touches '+other?.id);
+      occupied.set(key,{id,gap});
+    }
     if (gap<=6) continue;
     for (const other of plan.placed) {
       if (other.id!==id) assert.ok(!hits([x1,y1],[x2,y2],other.rect));
@@ -164,12 +176,18 @@ for (const [project,w,h] of [[map,760,480],[map,400,390],[local,760,480]]) {
     const boxes=protectedBoxes(layers,view,protect_features,true);
     const input=JSON.stringify({...scene,obstacles:boxes});
     if (!previous && project===map && w===760) {
-      const original=JSON.parse(place(JSON.stringify(scene),'repair',''));
       const water=protectedBoxes(layers,view,protect_features,false);
-      assert.equal(affectedLabels(original,boxes).size,25);
-      assert.equal(affectedLabels(original,water).size,8);
+      for (const mode of ['repair','dense']) {
+        const original=JSON.parse(place(JSON.stringify(scene),mode,''));
+        assert.equal(original.visible,48);
+        assert.equal(affectedLabels(original,boxes).size,25);
+        assert.equal(affectedLabels(original,water).size,8);
+      }
       assert.equal(JSON.parse(place(JSON.stringify({...scene,obstacles:water}),'repair','')).visible,45);
       assert.equal(JSON.parse(place(input,'repair','')).visible,40);
+      const waterPlan=JSON.parse(place(JSON.stringify({...scene,obstacles:water}),'dense',''));
+      assert.equal(waterPlan.visible,48);
+      assert.equal(affectedLabels(waterPlan,water).size,0);
     }
     for (const mode of ['right','greedy','repair','dense']) {
       const report=JSON.parse(place(input,mode,previous));
@@ -195,6 +213,7 @@ const locked=JSON.parse(place_locked(JSON.stringify(desktop),lockText,''));
 const lockArgs=[path,'--geojson','--strategy','dense','--locks',locksFile];
 const nativeCLI='_build/native/release/build/cmd/labelflow/labelflow.exe';
 assert.deepEqual(locked,JSON.parse(execFileSync(nativeCLI,lockArgs)));
+verifyLeaders(desktop,locked);
 assert.deepEqual(locked.locks,JSON.parse(lockText));
 const plaza=locked.placed.find(p=>p.id==='S08');
 assert.equal(plaza.anchor,'N');
