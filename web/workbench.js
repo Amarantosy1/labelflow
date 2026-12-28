@@ -6,7 +6,7 @@ let counts, steps;
 const earth = prepareMap(region,project_geo);
 const cities = new Map(earth.cities.map(c=>[c.id,c]));
 const mobile = matchMedia('(max-width:767px)');
-let view, zoom = 1, slideOrigin = 0, focus = '';
+let view, mapLayer, zoom = 1, focus = '';
 const help = $('help').textContent;
 const isMap = () => key === 'japan';
 for (const city of earth.cities) {
@@ -17,9 +17,7 @@ function setView(x=0, y=0) {
 }
 function moveMap(x,y) {
   stop();
-  pan.value = 0;
   setView(x,y);
-  slideOrigin = view.x;
   render();
 }
 function setZoom(value) {
@@ -43,7 +41,8 @@ function geography(v) {
   const water = '#d9eeed';
   svg('rect',{width:v.width,height:v.height,fill:water});
   const transform = 'translate('+v.tx+' '+v.ty+') scale('+v.scale+')';
-  const base = svg('g',{transform,'fill-rule':'evenodd',stroke:'#93b9af','stroke-width':1/v.scale});
+  mapLayer = svg('g',{'class':'map-layer'});
+  const base = svg('g',{transform,'fill-rule':'evenodd',stroke:'#93b9af','stroke-width':1/v.scale},null,mapLayer);
   svg('path',{d:earth.land,fill:'#fbfaf1'},null,base);
   svg('path',{d:earth.lakes,fill:water},null,base);
   $('level').textContent = Math.round(zoom*100)+'%';
@@ -80,6 +79,18 @@ function draw(scene, dx) {
   for (const r of obstacles) {
     svg('rect',{x:r.x,y:r.y,width:r.w,height:r.h,rx:2,fill:'url(#stripes)',stroke:'#99ada6'});
   }
+  const layer = isMap() ? mapLayer : plot;
+  // Keep incoming points attached to the land while the viewport moves.
+  // They join the solver only on release, when their new bounds are known.
+  if (isMap()) {
+    const incoming = svg('g',{'class':'incoming',fill:'white',stroke:'#192926','stroke-width':1.4},null,layer);
+    const visible = new Set(points.map(p=>p.id));
+    for (const c of earth.cities) {
+      if (!visible.has(c.id)) svg('circle',{
+        cx:Math.round(c.x*view.scale)+view.tx, cy:Math.round(c.y*view.scale)+view.ty, r:3.4,
+      },null,incoming);
+    }
+  }
   const placed = new Map(plan.placed.map(p => [p.id,p]));
   const hidden = new Map(plan.hidden.map(p => [p.id,reasons[p.reason]]));
   for (const p of points) {
@@ -88,23 +99,23 @@ function draw(scene, dx) {
     if (label) {
       const {x,y,w,h} = label.rect;
       const endX = Math.max(x,Math.min(x+w,p.x)), endY = Math.max(y,Math.min(y+h,p.y));
-      svg('path',{d:'M'+p.x+' '+p.y+'L'+endX+' '+endY,stroke:'#398b77','stroke-width':1});
-      svg('rect',{x:x+.5,y:y+.5,width:w-1,height:h-1,rx:4,fill:selected?'#16765f':'white',stroke:selected?'#104a3d':'#c4d6cf','stroke-width':.75});
+      svg('path',{d:'M'+p.x+' '+p.y+'L'+endX+' '+endY,stroke:'#398b77','stroke-width':1},null,layer);
+      svg('rect',{x:x+.5,y:y+.5,width:w-1,height:h-1,rx:4,fill:selected?'#16765f':'white',stroke:selected?'#104a3d':'#c4d6cf','stroke-width':.75},null,layer);
       const labelNode = svg('text',{x:x+w/2,y:y+h/2,'font-size':isMap()?14:key==='harbor'?11:10,'font-weight':550,
-        'text-anchor':'middle','dominant-baseline':'central',fill:selected?'white':'#1b3931'},p.text);
+        'text-anchor':'middle','dominant-baseline':'central',fill:selected?'white':'#1b3931'},p.text,layer);
       if (labelNode.getComputedTextLength() > w - 5) {
         labelNode.setAttribute('textLength',w-5);
         labelNode.setAttribute('lengthAdjust','spacingAndGlyphs');
       }
     }
     const marker = svg('circle',{cx:p.x,cy:p.y,r:3.4,fill:label?'#16765f':'white',
-      stroke:label?'white':'#192926','stroke-width':1.4});
+      stroke:label?'white':'#192926','stroke-width':1.4},null,layer);
     const city = isMap() && cities.get(p.id);
     const name = city ? p.text+' · '+city.en+' · '+city.coordinates.join(', ') : p.text;
     svg('title',{},name+' · '+(label?.anchor || hidden.get(p.id)),marker);
     if (city) {
       marker.classList.add('pin');
-      marker.onclick = () => locate(p.id);
+      marker.dataset.city = p.id;
     }
   }
 }
@@ -121,11 +132,28 @@ function tally(i, before, after) {
     if (prior.get(p.id) !== p.anchor) counts[i].changed++;
   }
 }
+function showOffset(value) {
+  pan.value = value;
+  $('offset').textContent = pan.value + ' px';
+}
 function render(resetHistory = false) {
+  if (isMap()) {
+    // The slider and readout describe the same world translation as dragging.
+    pan.min = Math.round(view.width/2 - earth.se[0]*view.scale);
+    pan.max = Math.round(-view.width/2 - earth.nw[0]*view.scale);
+    pan.value = view.tx - view.width/2;
+  } else {
+    pan.min = -80;
+    pan.max = 80;
+  }
   const dx = Number(pan.value), src = scenes[key];
   const scene = isMap() ? mapScene(earth,view) : {...src,points:
     src.points.map(p => ({...p,x:p.x+dx})).filter(p => p.x>=0 && p.x<src.width)};
   const {points} = scene, input = JSON.stringify(scene);
+  if (isMap() && focus && !points.some(p=>p.id===focus)) {
+    focus = '';
+    $('jump').value = '';
+  }
   const next = run(input,mode.value);
   const nextPlan = !resetHistory && remember.checked ? run(input,mode.value,plan) : next;
   if (resetHistory) {
@@ -139,7 +167,7 @@ function render(resetHistory = false) {
   plan = nextPlan;
   fresh = next;
   draw(scene,dx);
-  $('offset').textContent = dx + ' px';
+  showOffset(dx);
   $('size').textContent = scene.width + ' × ' + scene.height + ' px';
   $('visible').textContent = plan.visible;
   $('total').textContent = '/ ' + plan.total;
@@ -174,12 +202,12 @@ function stop() {
   $('play').textContent = '回放 33 帧';
 }
 function reset() {
+  cancelDrag();
   stop();
   zoom = 1;
   focus = '';
   $('jump').value = '';
   setView();
-  slideOrigin = view.x;
   $('tools').hidden = $('credit').hidden = !isMap();
   $('zone').hidden = isMap() || !scenes[key].obstacles.length;
   plot.classList.toggle('map',isMap());
@@ -201,7 +229,7 @@ mode.onchange = () => {
 };
 remember.onchange = () => { stop(); render(true); };
 function slide() {
-  if (isMap()) setView(slideOrigin-Number(pan.value)/view.scale,view.y);
+  if (isMap()) setView(-Number(pan.value)/view.scale,view.y);
   render();
 }
 pan.oninput = () => { stop(); slide(); };
@@ -217,34 +245,81 @@ $('play').onclick = () => {
   },140);
 };
 plot.onkeydown = e => {
-  if (!isMap()) return;
+  if (!isMap() || drag) return;
   const shift = {ArrowLeft:[-40,0],ArrowRight:[40,0],ArrowUp:[0,-40],ArrowDown:[0,40]}[e.key];
   if (!shift) return;
   e.preventDefault();
   moveMap(view.x+shift[0]/view.scale,view.y+shift[1]/view.scale);
 };
+// A gesture owns a stable SVG group. The solver and the statistics see one
+// committed viewport, independent of how many pointer events the device sends.
+function cancelDrag() {
+  if (!drag) return;
+  const current = drag;
+  drag = null;
+  cancelAnimationFrame(current.frame);
+  current.layer?.removeAttribute('transform');
+  if (current.layer) showOffset(current.offset);
+  plot.classList.remove('dragging');
+  if (plot.hasPointerCapture(current.id)) plot.releasePointerCapture(current.id);
+}
+function updateDrag(e) {
+  const dx = e.clientX-drag.x, dy = e.clientY-drag.y;
+  if (!drag.moved && Math.hypot(dx,dy)<3) return;
+  drag.moved = true;
+  if (!drag.layer) {
+    const old = pan.value;
+    pan.value = Math.round(drag.offset+dx*drag.ratio);
+    if (pan.value !== old) render();
+    return;
+  }
+  const start = drag.start;
+  const factor = drag.ratio/start.scale;
+  const x = start.x-dx*factor, y = start.y-dy*factor;
+  drag.next = camera(earth,start.width,start.height,zoom,x,y);
+  // Discard overshoot so reversing at an edge moves the map immediately.
+  drag.x += (drag.next.x-x)/factor;
+  drag.y += (drag.next.y-y)/factor;
+}
+function previewDrag() {
+  drag.frame = 0;
+  const {start,next,layer} = drag;
+  const dx = (start.x-next.x)*start.scale, dy = (start.y-next.y)*start.scale;
+  layer.setAttribute('transform','translate('+dx+' '+dy+')');
+  plot.classList.add('dragging');
+  showOffset(next.tx-next.width/2);
+}
 plot.onpointerdown = e => {
-  if (!e.isPrimary || e.button !== 0) return;
+  if (drag || !e.isPrimary || e.button !== 0) return;
   stop();
-  drag = {x:e.clientX,y:e.clientY,dx:Number(pan.value),view};
+  plot.setPointerCapture(e.pointerId);
+  drag = {
+    id:e.pointerId, x:e.clientX, y:e.clientY, offset:Number(pan.value),
+    ratio:plot.viewBox.baseVal.width/plot.getBoundingClientRect().width,
+    layer:isMap()?mapLayer:null, city:e.target.dataset.city,
+    start:view, next:view, moved:false, frame:0,
+  };
 };
 plot.onpointermove = e => {
-  if (!drag || !e.isPrimary) return;
-  const dx = e.clientX-drag.x, dy = e.clientY-drag.y;
-  if (!plot.hasPointerCapture(e.pointerId)) {
-    if (!e.buttons || Math.hypot(dx,dy)<3) return;
-    plot.setPointerCapture(e.pointerId);
-  }
-  if (isMap()) {
-    const factor = drag.view.width / plot.clientWidth / drag.view.scale;
-    moveMap(drag.view.x-dx*factor, drag.view.y-dy*factor);
-  } else {
-    const old = pan.value;
-    pan.value = Math.round(drag.dx+dx*scenes[key].width/plot.clientWidth);
-    if (pan.value !== old) render();
+  if (!drag || drag.id !== e.pointerId) return;
+  updateDrag(e);
+  if (drag.layer && drag.moved && !drag.frame) {
+    drag.frame = requestAnimationFrame(previewDrag);
   }
 };
-plot.onlostpointercapture = plot.onpointercancel = window.onpointerup = () => { drag = null; };
+plot.onpointerup = e => {
+  if (!drag || drag.id !== e.pointerId) return;
+  updateDrag(e);
+  const {layer,moved,city,start,next} = drag;
+  cancelDrag();
+  if (!layer) return;
+  if (!moved && city) return locate(city);
+  if (next.tx !== start.tx || next.ty !== start.ty) moveMap(next.x,next.y);
+};
+plot.onlostpointercapture = plot.onpointercancel = e => {
+  if (drag?.id === e.pointerId && (e.type === 'pointercancel' || e.target === plot)) cancelDrag();
+};
+window.addEventListener('blur',cancelDrag);
 $('download').onclick = () => {
   const url = URL.createObjectURL(new Blob([JSON.stringify(plan,null,2)],{type:'application/json'}));
   const link = document.createElement('a');

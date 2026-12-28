@@ -58,7 +58,10 @@ a{color:var(--jade)}
 @media(max-width:960px){main{grid-template-columns:minmax(0,1fr) 268px;gap:12px}aside>div{padding:16px}nav{padding:12px}nav button{padding:0 10px}}
 @media(max-width:767px){main{grid-template-columns:1fr;margin-block:14px}header small,nav small{display:none}header>div{min-height:66px}nav div{flex:1}nav button{flex:1;padding:0 3px;font-size:14px}#download{padding:0 10px;font-size:14px}.legend{gap:12px;padding:12px}.legend span{gap:4px}#help{padding:10px 12px}}
 [hidden]{display:none!important}
-#plot.map{touch-action:none}
+#plot.map{touch-action:none;overflow:hidden;-webkit-user-select:none}
+#plot:focus:not(:focus-visible){outline:none}
+#plot:not(.dragging) .incoming{display:none}
+#plot.dragging .map-layer{pointer-events:none}
 #tools{display:flex;gap:8px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}
 #tools select{margin:0;width:155px}
 #tools button:disabled{opacity:.45;cursor:default}
