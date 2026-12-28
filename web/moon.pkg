@@ -1,0 +1,12 @@
+import {
+  "Amarantosy1/labelflow" @flow,
+  "moonbitlang/core/json",
+}
+
+supported_targets = "-all+js"
+
+pkgtype(kind: "foreign_library")
+
+options(
+  link: { "js": { "format": "esm" } },
+)
