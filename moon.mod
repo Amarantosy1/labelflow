@@ -1,6 +1,6 @@
 name = "Amarantosy1/labelflow"
 
-version = "0.1.0"
+version = "0.2.0"
 
 readme = "README.md"
 
@@ -12,4 +12,4 @@ keywords = [ "label-placement", "charts", "maps", "layout", "svg" ]
 
 preferred_target = "native"
 
-description = "Collision-aware point label placement for charts and maps, with a verifiable layout and SVG previews."
+description = "Collision-aware point label placement for charts and maps, with stable frame updates, checked layouts and SVG previews."

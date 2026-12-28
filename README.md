@@ -1,7 +1,8 @@
 # LabelFlow
 
-[![CI](https://github.com/Amarantosy1/labelflow/actions/workflows/stable_check.yml/badge.svg)](https://github.com/Amarantosy1/labelflow/actions/workflows/stable_check.yml)
-[![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![CI](https://github.com/Amarantosy1/labelflow/actions/workflows/stable_check.yml/badge.svg)](https://github.com/Amarantosy1/labelflow/actions/workflows/stable_check.yml) [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+
+[Mooncakes 0.2.0](https://mooncakes.io/docs/Amarantosy1/labelflow@0.2.0) · [下载离线演示](https://github.com/Amarantosy1/labelflow/releases/download/v0.2.0/LabelFlow.html) · [复现与核验](docs/verification.md)
 
 **Deterministic point-label placement for MoonBit.** Supply coordinates, priorities and measured label sizes. Get collision-free boxes, anchor directions and a reason for every omitted label. The portable core and SVG renderer use only the MoonBit standard library.
 
@@ -9,13 +10,21 @@ LabelFlow 帮散点图、地图和工程图安排文字位置。下面的两张�
 
 ![同一组港区地标，可见标签由 13 个增加至 22 个](examples/harbor.svg)
 
+## 先试一下
+
+下载上方的 `LabelFlow.html`，用现代浏览器打开。演示文件内含由 MoonBit 编译的布局引擎和三个自制场景。也可以在仓库根目录运行 `python3 scripts/playground.py`，打开生成的 `_build/LabelFlow.html`。从源码生成需要 MoonBit 和 Python 3.9+。
+
+1. 选港区地图，保持默认策略和「尽量沿用上一帧方向」，点击「回放 33 帧」。港区向左平移 80 像素再返回，图例固定。连续两帧都可见的 702 对标签中，独立布局换向 18 次，沿用历史方向时换向 9 次。
+2. 选散点图，在八方向贪心和局部换位间切换。左上角由只显示 R17 变为同时显示 R17 和 R18。
+3. 选电路板，查看禁放区和隐藏原因。点击「导出 JSON」，可将这次的可见方向交给命令行继续使用。
+
 ## 大规模标注
 
 当前源码已加入稀疏网格索引，API 和输入格式保持兼容。5,000 点的均匀分布样例中，默认策略仍放下 3,188 个标签，本机 Native 命令行耗时中位数从 v0.1.0 的 628 毫秒降至 28 毫秒。该结果包含输入、核验和输出，取决于机器和点的分布。[完整数据与复现步骤](docs/performance.md)
 
 ## 从源码运行
 
-安装 [MoonBit 稳定版](https://www.moonbitlang.com/download/)，使用支持 Native 的环境。开发验证版本为 moonc 1.0.0-rc3。命令行程序依赖标准库 async/fs，核心库也支持 JS、Wasm 和 Wasm GC。
+安装 [MoonBit 稳定版](https://www.moonbitlang.com/download/)，使用支持 Native 的环境。请使用 moonc 1.0.0-rc3 或更新版本。命令行程序依赖标准库 async/fs，核心库也支持 JS、Wasm 和 Wasm GC。
 
 ```sh
 git clone https://github.com/Amarantosy1/labelflow.git
@@ -41,6 +50,17 @@ moon run cmd/labelflow -- - --strategy right < examples/scatter.json
 | [散点标注](examples/scatter.json) · [对照图](examples/scatter.svg) | 18 | 4 | 15 | 16 |
 | [电路板说明](examples/board.json) · [对照图](examples/board.svg) | 7 | 4 | 6 | 6 |
 
+## 连续两帧
+
+命令行可以从上一个报告读取方向。下面将港区地标整体左移 20 像素，禁放区保持不动。命令在仓库根目录运行，输出为 `frame1.json` 和 `frame2.svg`。
+
+```sh
+moon run cmd/labelflow -- examples/harbor.json > frame1.json
+python3 -c 'import json; s=json.load(open("examples/harbor.json")); s["points"]=[dict(p,x=p["x"]-20) for p in s["points"]]; print(json.dumps(s))' | moon run cmd/labelflow -- - --previous frame1.json --svg > frame2.svg
+```
+
+省略 `--svg` 就能获得可继续传入下一帧的 JSON。完整语法为 `FILE|- [--strategy right|greedy|repair] [--previous REPORT.json] [--svg]`。另有独立的 `FILE|- --compare` 用于静态对比。历史报告只读取 `placed` 中的 `id` 和 `anchor`，忽略旧坐标。新增或离开视口的点无需保留历史。固定右侧策略始终只尝试右侧。
+
 ## 输入与输出
 
 ```json
@@ -62,7 +82,7 @@ moon run cmd/labelflow -- - --strategy right < examples/scatter.json
 
 ## 作为库调用
 
-从 Mooncakes 使用时运行 `moon add Amarantosy1/labelflow`，在调用方的 `moon.pkg` 中导入以下包。也可以使用本地工作区，见[离线消费测试](scripts/consumer.py)。
+在已有 MoonBit 模块内运行 `moon add Amarantosy1/labelflow@0.2.0`，将以下导入加入调用包的 `moon.pkg`。将后面两段测试写入同目录下的 `placement_test.mbt`，运行 `moon test`。也可以使用本地工作区，见[离线消费测试](scripts/consumer.py)。
 
 ```moonbit
 import {
@@ -81,6 +101,23 @@ test "place and draw a landmark" {
   assert_eq(plan.placed.length(), 1)
   assert_eq(plan.placed[0].rect.x, 38)
   assert_true(@svg.render(scene).contains("Port"))
+}
+```
+
+下面把地标从右边界移到中间。两个方向现在都能放下文字，保留西侧可以少跳动一次。
+
+```moonbit
+test "keep a direction after moving the point" {
+  let before : @flow.Scene = {
+    width: 120, height: 80, obstacles: [],
+    points: [{ id: "p", text: "Port", x: 110, y: 40, w: 30, h: 14, priority: 1 }],
+  }
+  let previous = before.checked_layout()
+  let after = { ..before, points: [{ ..before.points[0], x: 60 }] }
+  assert_true(after.checked_layout().placed[0].anchor is E)
+  let frame = after.relayout(previous.anchors())
+  assert_true(frame.placed[0].anchor is W)
+  assert_eq(frame.placed[0].rect.x, 24)
 }
 ```
 
