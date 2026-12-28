@@ -52,6 +52,15 @@ pub(all) struct Layout {
 pub fn Layout::anchors(Self) -> Map[String, Anchor]
 pub fn Layout::report(Self) -> @json.Json
 
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub struct Leader {
+  x1 : Int32
+  y1 : Int32
+  x2 : Int32
+  y2 : Int32
+}
+pub fn Leader::gap(Self) -> Int32
+
 #derive(Eq, @debug.Debug)
 pub(all) struct Placement {
   id : String
@@ -70,6 +79,7 @@ pub(all) struct Point {
   priority : Int32
 }
 pub fn Point::at(Self, Anchor) -> Placement
+pub fn Point::leader(Self, Placement) -> Leader
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Reason {
@@ -100,6 +110,7 @@ pub(all) struct Scene {
 }
 pub fn Scene::candidates(Self, right_only? : Bool) -> Array[Candidates] raise InvalidScene
 pub fn Scene::checked_layout(Self, strategy? : Strategy) -> Layout raise InvalidScene
+pub fn Scene::dense_candidates(Self) -> Array[Candidates] raise InvalidScene
 pub fn Scene::layout(Self, strategy? : Strategy) -> Layout raise InvalidScene
 pub fn Scene::parse(StringView) -> Self raise InvalidScene
 pub fn Scene::relayout(Self, Map[String, Anchor], strategy? : Strategy) -> Layout raise InvalidScene
