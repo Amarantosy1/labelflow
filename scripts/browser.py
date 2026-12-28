@@ -17,7 +17,8 @@ probe = """
 window.addEventListener('error', e => parent.postMessage('error: ' + e.message, '*'));
 window.addEventListener('load', () => {
   const get = id => document.getElementById(id);
-  const check = value => { if (!value) throw Error('Unexpected result'); };
+  let step=0;
+  const check = value => { step++; if (!value) throw Error('Unexpected result at check '+step); };
   const select = name => document.querySelector('[data-scene="' + name + '"]').click();
   check(document.documentElement.scrollWidth <= innerWidth);
   checkPan();
@@ -34,11 +35,17 @@ window.addEventListener('load', () => {
   check(get('switch').scrollWidth <= get('switch').clientWidth);
   protect('off');
   check(get('plot').querySelectorAll('.over-feature').length === 5);
-  check(get('visible').textContent === '27');
+  check(get('visible').textContent === '29');
   protect('water');
   check(get('impact').textContent === '压盖 2 → 0');
   protect('all');
-  check(!get('plot').querySelector('.over-feature') && get('visible').textContent === '23');
+  check(!get('plot').querySelector('.over-feature') && get('visible').textContent === '25');
+  check(get('mode').value==='dense' && get('plot').querySelectorAll('.leader').length===2);
+  get('mode').value='repair';
+  get('mode').dispatchEvent(new Event('change'));
+  check(get('visible').textContent === '23' && get('lockbar').hidden);
+  get('mode').value='dense';
+  get('mode').dispatchEvent(new Event('change'));
   get('more').click();
   check(get('level').textContent === '150%');
   get('less').click();
@@ -47,8 +54,20 @@ window.addEventListener('load', () => {
   get('jump').dispatchEvent(new Event('change'));
   check(get('level').textContent === '400%');
   check(get('plot').textContent.includes('东京'));
+  get('lockFocus').click();
+  check(get('locked').textContent.includes('东京'));
+  check(get('lockbar').scrollWidth <= get('lockbar').clientWidth);
+  const pinned=get('plot').querySelector('.pinned title')?.textContent;
+  check(pinned?.includes('东京'));
   get('plot').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft'}));
   check(get('status').textContent.includes('方向变化'));
+  check(get('plot').querySelector('.pinned title')?.textContent===pinned);
+  select('board');
+  check(get('lockbar').hidden && get('mode').value==='repair');
+  select('japan');
+  check(get('locked').textContent.includes('东京'));
+  get('clearLocks').click();
+  check(!get('locked').children.length);
   get('home').click();
   check(get('level').textContent === '100%');
   check(get('list').querySelector('button'));
@@ -64,6 +83,8 @@ window.addEventListener('load', () => {
   check(document.documentElement.scrollWidth <= innerWidth);
   check(get('custom').getBoundingClientRect().right <= innerWidth);
   checkPan();
+  get('list').querySelector('.reserve').click();
+  check(get('locked').children.length===1);
   get('import').click();
   get('field').value = 'station';
   get('apply').click();
@@ -73,6 +94,7 @@ window.addEventListener('load', () => {
     geometry:{type:'Point',coordinates:[-73,-12]}});
   get('apply').click();
   check(!get('importer').open && get('total').textContent === '/ 1');
+  check(!get('locked').children.length);
   check(get('plot').textContent.includes('<b>A</b>') && !get('plot').querySelector('b'));
   get('jump').selectedIndex = 1;
   get('jump').dispatchEvent(new Event('change'));
@@ -120,7 +142,7 @@ with tempfile.TemporaryDirectory() as tmp:
         failure = proc.stdout.split(b'data-failure="',1)
         detail = failure[1].split(b'"',1)[0] if len(failure)>1 else proc.stderr[-700:]
         raise RuntimeError("HTML smoke test failed. " + detail.decode(errors="replace"))
-    print("Chrome: responsive viewport, drag gestures, GeoJSON, scenes, strategy switch and 33-frame replay passed")
+    print("Chrome: responsive viewport, drag gestures, leaders, locks, GeoJSON, scenes, strategy switch and 33-frame replay passed")
 
     if args.preview:
         output = Path(tmp) / "japan.png"

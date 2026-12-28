@@ -24,6 +24,13 @@ function checkPan() {
   window.cancelAnimationFrame = id => { if (id === 1) pending = null; };
   const tick = () => { const fn = pending; pending = null; fn(); };
   try {
+    const label = plot.querySelector('.lockable text');
+    const locked = document.getElementById('locked');
+    event('pointerdown',120,110,label);
+    event('pointermove',132,114);
+    tick();
+    event('pointercancel',132,114);
+    assert(!locked.children.length,'a cancelled label drag never pins');
     const start = pin.getBoundingClientRect();
     event('pointerdown',130,130,pin);
     event('pointermove',129,130);
@@ -65,6 +72,18 @@ function checkPan() {
     event('pointerdown',140,140,plot.querySelector('.pin'));
     event('pointerup',140,140);
     assert(document.getElementById('level').textContent==='400%','pin tap still locates');
+    home();
+    const text = () => plot.querySelector('.lockable text');
+    event('pointerdown',130,130,text());
+    event('pointerup',130,130);
+    assert(locked.children.length===1 && plot.querySelector('.pinned'),'tap locks visible label');
+    event('pointerdown',130,130,plot.querySelector('.pinned rect'));
+    event('pointerup',110,110);
+    assert(locked.children.length===1,'dragging a label must not unlock it');
+    home();
+    event('pointerdown',130,130,plot.querySelector('.pinned rect'));
+    event('pointerup',130,130);
+    assert(!locked.children.length && !plot.querySelector('.pinned'),'second tap unlocks');
   } finally {
     window.requestAnimationFrame = normalRAF;
     window.cancelAnimationFrame = normalCancel;

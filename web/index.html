@@ -129,6 +129,24 @@ section>#protection{padding:12px 16px;border-top:1px solid var(--line)}
   #features{gap:8px}
   #switch button{min-height:42px}
 }
+#lockbar{display:flex;align-items:center;gap:9px;padding:4px 16px;background:#f8fafc;color:#43596b;font-size:13px;min-height:42px;border-bottom:1px solid var(--line)}
+#lockbar>*{flex:none}
+#lockbar button{font-size:13px;color:#344c97;padding:0 8px;min-height:32px;white-space:nowrap;border:0;background:#e9eefc}
+#lockbar button:hover{background:#d4def7}
+#lockbar #locked{display:flex;align-items:center;gap:6px;flex:1;min-width:0;overflow-x:auto}
+#locked button{max-width:155px;overflow:hidden;text-overflow:ellipsis;flex:none}
+#locked button.blocked{background:#ffefd9;color:#9d4911}
+#locked button.away{color:#566762;background:#e7ecec}
+#lockbar #clearLocks{background:transparent;padding:0}
+#density{color:var(--jade);margin-top:4px}
+#plot .lockable{cursor:pointer}
+#plot .lockable:hover rect{stroke:#3755a3;stroke-width:1.75}
+li button.reserve{flex:none;color:#3755a3;margin-left:auto}
+@media(max-width:767px){
+  #lockbar{padding:4px 8px;gap:5px;font-size:12px}
+  #lockbar button{font-size:12px;padding:0 5px}
+  #locked button{max-width:110px}
+}
 </style>
 <header><div>
 <div class="row"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" fill="#16765f" rx="10"/><path d="M8 25L17 12H28M16 24H27" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/><circle cx="9" cy="24" r="4" fill="white"/></svg><strong>LabelFlow</strong><small>标注实验室</small></div>
@@ -156,6 +174,11 @@ section>#protection{padding:12px 16px;border-top:1px solid var(--line)}
 <button id="less" aria-label="缩小地图">−</button><output id="level"></output><button id="more" aria-label="放大地图">＋</button>
 <button id="home">初始视图</button><span id="loc"></span>
 </div>
+<div id="lockbar">
+<svg width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.6" aria-hidden="true"><path d="M6 8V6a4 4 0 0 1 8 0v2M10 12v3"/><rect x="3" y="8" width="14" height="10" rx="3"/></svg>
+<span id="lockHint"></span><div id="locked" aria-label="已锁定标签"></div>
+<button id="lockFocus" hidden>锁定当前</button><button id="clearLocks" hidden>全部解锁</button>
+</div>
 <svg id="plot" tabindex="0" role="img" aria-label="当前布局图"></svg>
 <div class="legend"><span><i></i>已标注</span><span><i class="empty"></i>已隐藏</span><span id="zone"><i class="zone"></i>禁放区</span><span id="features"><span><i class="river"></i>河流</span><span><i class="rail"></i>铁路</span><span><b class="airport" aria-hidden="true">✈</b>机场</span></span><a id="credit" href="https://www.naturalearthdata.com/about/terms-of-use/" target="_blank" rel="noopener">Natural Earth v5.1.2 ↗</a></div>
 <p id="focusName" hidden></p>
@@ -163,14 +186,14 @@ section>#protection{padding:12px 16px;border-top:1px solid var(--line)}
 </section>
 <aside>
 <div><div class="row"><h1>可见标签</h1><div><b id="visible"></b> <span id="total"></span></div></div>
-<div class="bar"><div id="fill"></div></div><p class="hint" id="baseline"></p></div>
+<div class="bar"><div id="fill"></div></div><p class="hint" id="baseline"></p><p id="density" class="hint" hidden></p></div>
 <div id="protection">
 <div class="row"><h2>地物避让</h2><span id="impact" aria-live="polite"></span></div>
 <div id="switch" role="group" aria-label="地物避让范围"><button data-protect="off" aria-pressed="false">关闭</button><button data-protect="water" aria-pressed="false">机场与水系</button><button data-protect="all" aria-pressed="true">含铁路</button></div>
 <p id="impactNote" class="hint"></p>
 </div>
 <div><h2><label for="mode" style="min-height:unset">布局策略</label></h2>
-<select id="mode"><option value="right">固定右侧</option><option value="greedy">八方向贪心</option><option value="repair" selected>八方向 + 局部换位</option></select>
+<select id="mode"><option value="right">固定右侧</option><option value="greedy">八方向贪心</option><option value="repair">八方向 + 局部换位</option><option value="dense" selected>密集布局 · 可变距离</option></select>
 <label><input type="checkbox" id="remember" checked>尽量沿用上一帧方向</label>
 </div>
 <div><div class="row"><h2>水平平移</h2><output id="offset" for="pan"></output></div>
@@ -183,7 +206,7 @@ section>#protection{padding:12px 16px;border-top:1px solid var(--line)}
 <footer><span>MoonBit · 本地计算 · 无需联网</span><a href="https://github.com/Amarantosy1/labelflow">源代码 ↗</a></footer>
 <!-- LICENSES -->
 <script type="module">
-import {place,project_geo,import_geojson,protect_features} from "data:text/javascript;base64,ENGINE";
+import {place,place_locked,project_geo,import_geojson,protect_features} from "data:text/javascript;base64,ENGINE";
 const scenes = SCENES;
 const region = REGION_DATA;
 const sample = GEOJSON_SAMPLE;
