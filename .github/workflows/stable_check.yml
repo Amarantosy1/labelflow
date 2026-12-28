@@ -13,8 +13,13 @@ jobs:
       - run: moon check --deny-warn
       - run: moon build --release
       - run: moon test --deny-warn
+      - run: moon test --target wasm --deny-warn
       - run: moon test --target wasm-gc --deny-warn
       - run: moon test --target js --deny-warn
       - run: moon info && git diff --exit-code
       - run: python3 scripts/verify.py
+      - run: python3 scripts/replay.py
       - run: python3 scripts/consumer.py
+      - run: python3 scripts/playground.py
+      - run: node web/check.mjs
+      - run: python3 scripts/browser.py
