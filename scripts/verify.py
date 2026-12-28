@@ -65,6 +65,10 @@ def run():
             root = ElementTree.fromstring(xml)
             assert len(root.findall(".//{*}circle")) == n * len(scene["points"]) + (2 if n == 2 else 0)
         print(name, "right / greedy / repair", *counts)
+    geo = json.loads((EXAMPLES / "japan.json").read_bytes())
+    for strategy, count in zip(("right", "greedy", "repair"), (32, 47, 48)):
+        audit(geo, json.loads(cli(EXAMPLES / "japan.json", "--strategy", strategy)), count)
+    print("japan right / greedy / repair 32 47 48")
     # Exercise the grid above its cutoff with an independent pixel oracle.
     # Counts were captured from the v0.1.0 scan implementation.
     dense = benchmark_scene("clusters", 512)

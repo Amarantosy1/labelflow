@@ -1,0 +1,41 @@
+// World coordinates come from the MoonBit projection. Camera coordinates are
+// relative to the initial map center, in unscaled pixels at desktop size.
+export function prepareMap(data, project) {
+  const [west, south, east, north] = data.bounds;
+  const pairs = [[135.45,35.45], [west,north], [east,south]];
+  function index(pair) { return pairs.push(pair) - 1; }
+  const cities = data.cities.map(c => ({...c, slot:index(c.coordinates)}));
+  const rings = polygons => polygons.map(poly => poly.map(ring => ring.map(index)));
+  const land = rings(data.land), lakes = rings(data.lakes);
+  const projected = JSON.parse(project(JSON.stringify(pairs)));
+  if (projected.error) throw Error(projected.error);
+  const [cx,cy] = projected[0];
+  const coords = projected.map(([x,y]) => [(x-cx)*19440,(y-cy)*19440]);
+  const paths = polygons => polygons.map(poly => poly.map(ring =>
+    'M' + ring.map(i => coords[i].map(v => v.toFixed(2)).join(',')).join('L') + 'Z'
+  ).join('')).join('');
+  return {
+    cities: cities.map(c => ({...c,x:coords[c.slot][0],y:coords[c.slot][1]})),
+    land: paths(land), lakes: paths(lakes), nw:coords[1], se:coords[2],
+  };
+}
+
+export function camera(map, width, height, zoom, x, y) {
+  const scale = Math.max(zoom * width / 760,
+    width / (map.se[0]-map.nw[0]), height / (map.se[1]-map.nw[1]));
+  const limit = (v, axis, size) => Math.min(map.se[axis]-size/(2*scale),
+    Math.max(map.nw[axis]+size/(2*scale),v));
+  return {width,height,scale,x:limit(x,0,width),y:limit(y,1,height)};
+}
+
+export function mapScene(map, view) {
+  const {width,height,scale} = view;
+  const points = [];
+  for (const c of map.cities) {
+    const x = Math.round((c.x-view.x)*scale + width/2);
+    const y = Math.round((c.y-view.y)*scale + height/2);
+    if (x<0 || y<0 || x>=width || y>=height) continue;
+    points.push({id:c.id,text:c.name,x,y,w:c.name.length*14+12,h:22,priority:10-c.rank});
+  }
+  return {width,height,obstacles:[],points};
+}

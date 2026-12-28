@@ -1,0 +1,21 @@
+// Generated file, DON'T EDIT IT
+package "Amarantosy1/labelflow/geo"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn project(Double, Double) -> (Double, Double) raise InvalidCoordinate
+
+// Errors
+#derive(@debug.Debug)
+pub suberror InvalidCoordinate {
+  InvalidCoordinate(String)
+}
+
+// Types and methods
+
+// Type aliases
+
+// Traits

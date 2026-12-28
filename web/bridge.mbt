@@ -24,3 +24,17 @@ pub fn place(input : String, mode : String, previous : String) -> String {
     }
   }
 }
+
+///|
+/// Project the entire regional dataset once, before any pan or zoom.
+#export_name("project_geo")
+pub fn project_geo(input : String) -> String {
+  try {
+    let raw = @json.parse(input[:])
+    let pairs : Array[(Double, Double)] = @json.from_json(raw)
+    let result = pairs.map(pair => @geo.project(pair.0, pair.1))
+    @json.to_json(result).stringify()
+  } catch {
+    _ => "{\"error\":\"invalid coordinates\"}"
+  }
+}
