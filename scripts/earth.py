@@ -7,6 +7,9 @@ from urllib.request import urlopen
 
 ROOT = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/"
 HASHES = {
+    "ne_10m_airports": "28892a892f670f1cf654c62253c6169fdc2504b92c956addb4ac8224f50cebe0",
+    "ne_10m_rivers_lake_centerlines": "bb854a900ecbd3b408df46d5e16e3e0f974ba55993f9d8b5c26e855273c0905a",
+    "ne_10m_railroads": "a0962d7866060ae3e24df255f6d662389ac9ba7e0df40cf329c2281190b861e6",
     "ne_10m_populated_places": "9b8e3de09048ef00dfc70357dbb9fa324493f214b5e0ae4daf1aa79a8d10116b",
     "ne_50m_land": "e874b27a51d146452be360cafb3cc50c86001074a67d534113e6534682f9826b",
     "ne_50m_lakes": "d350b75978b26fe839b797c2c529b2fb8f47fb3983c03f4964e36d5df9378a52",
