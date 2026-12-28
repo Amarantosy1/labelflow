@@ -68,7 +68,12 @@ a{color:var(--jade)}
 #tools button{min-width:44px;padding:0 10px}
 #tools output{min-width:52px;text-align:center}
 #loc{margin-left:auto;color:var(--muted);font:13px var(--mono)}
-#credit{margin-left:auto;font-size:13px}
+#credit{margin-left:auto;font-size:12px}
+.legend{gap:8px 16px;padding:12px 16px;font-size:13px}
+#features{display:flex;align-items:center;gap:12px}
+i.river,i.rail{width:18px;height:0;border-radius:0;background:none;border-top:2px solid #58a8ca}
+i.rail{border-top:2px dashed #bc916c}
+.airport{font-size:17px;color:#735498}
 #plot .pin{cursor:pointer}
 #plot:focus-visible{outline:2px solid var(--jade);outline-offset:-3px}
 @media(max-width:1060px){#loc,nav small{display:none}}
@@ -134,7 +139,7 @@ nav div{flex-wrap:wrap}
 <button id="home">初始视图</button><span id="loc"></span>
 </div>
 <svg id="plot" tabindex="0" role="img" aria-label="当前布局图"></svg>
-<div class="legend"><span><i></i>已标注</span><span><i class="empty"></i>已隐藏</span><span id="zone"><i class="zone"></i>禁放区</span><a id="credit" href="https://www.naturalearthdata.com/about/terms-of-use/" target="_blank" rel="noopener">Natural Earth v5.1.2 ↗</a></div>
+<div class="legend"><span><i></i>已标注</span><span><i class="empty"></i>已隐藏</span><span id="zone"><i class="zone"></i>禁放区</span><span id="features"><span><i class="river"></i>河流</span><span><i class="rail"></i>铁路</span><span><b class="airport" aria-hidden="true">✈</b>机场</span></span><a id="credit" href="https://www.naturalearthdata.com/about/terms-of-use/" target="_blank" rel="noopener">Natural Earth v5.1.2 ↗</a></div>
 <p id="help" class="hint">横向拖动画布，观察标注如何避开边界和禁放区。悬停在点上可查看名称与方向。</p>
 </section>
 <aside>
@@ -158,6 +163,8 @@ import {place,project_geo,import_geojson} from "data:text/javascript;base64,ENGI
 const scenes = SCENES;
 const region = REGION_DATA;
 const sample = GEOJSON_SAMPLE;
+/* ATLAS_MODULE */
+const atlas = prepareAtlas(ATLAS_DATA);
 /* MAP_MODULE */
 /* WORKBENCH */
 </script>

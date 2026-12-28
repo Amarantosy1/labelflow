@@ -27,6 +27,8 @@ pub suberror InvalidGeoJSON {
 
 // Types and methods
 pub struct FittedMap {
+  center : (Double, Double)
+  world_size : Double
   scene : @labelflow.Scene
   positions : Array[(Double, Double)]
 }

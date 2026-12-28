@@ -47,6 +47,8 @@ pub fn import_geojson(input : String, label : String) -> String {
     let rows = @geo.parse_geojson(input[:], label~, max_points=1000)
     let fit = @geo.fit_points(rows)
     let result : @json.Json = {
+      "center": @json.to_json(fit.center),
+      "worldSize": fit.world_size,
       "scene": @json.to_json(fit.scene),
       "positions": @json.to_json(fit.positions),
       "locations": @json.to_json(rows),

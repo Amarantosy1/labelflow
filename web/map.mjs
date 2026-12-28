@@ -5,30 +5,25 @@ export function prepareMap(data, project) {
   const pairs = [[135.45,35.45], [west,north], [east,south]];
   function index(pair) { return pairs.push(pair) - 1; }
   const cities = data.cities.map(c => ({...c, slot:index(c.coordinates)}));
-  const rings = polygons => polygons.map(poly => poly.map(ring => ring.map(index)));
-  const land = rings(data.land), lakes = rings(data.lakes);
   const projected = JSON.parse(project(JSON.stringify(pairs)));
   if (projected.error) throw Error(projected.error);
   const [cx,cy] = projected[0];
   const coords = projected.map(([x,y]) => [(x-cx)*19440,(y-cy)*19440]);
-  const paths = polygons => polygons.map(poly => poly.map(ring =>
-    'M' + ring.map(i => coords[i].map(v => v.toFixed(2)).join(',')).join('L') + 'Z'
-  ).join('')).join('');
   return {
     cities: cities.map(c => ({...c,x:coords[c.slot][0],y:coords[c.slot][1]})),
-    land: paths(land), lakes: paths(lakes), nw:coords[1], se:coords[2],
+    center:[cx,cy], worldSize:19440, nw:coords[1], se:coords[2],
   };
 }
 
 // Keep fractional coordinates for subsequent zooms. A surrounding margin
 // allows edge points to move into the center on both viewport sizes.
-export function prepareImported({scene, positions, locations}) {
+export function prepareImported({scene, positions, locations, center, worldSize}) {
   const {width, height, points} = scene;
   return {
     cities: locations.map((c,i) => ({
       ...c, x:positions[i][0]-width/2, y:positions[i][1]-height/2, w:points[i].w,
     })),
-    nw:[-width,-height*2], se:[width,height*2],
+    center, worldSize, nw:[-width,-height*2], se:[width,height*2],
   };
 }
 

@@ -44,15 +44,29 @@ $('less').onclick = () => setZoom(zoom/1.5);
 $('more').onclick = () => setZoom(zoom*1.5);
 $('home').onclick = () => reset();
 mobile.onchange = () => { if (isMap()) reset(); };
-function geography(v) {
-  const water = '#d9eeed';
-  svg('rect',{width:v.width,height:v.height,fill:key === 'custom' ? 'url(#dots)' : water});
+function geography(v,base) {
+  const water = '#d7ecf4';
+  svg('rect',{width:v.width,height:v.height,fill:water});
   mapLayer = svg('g',{'class':'map-layer'});
-  if (key === 'japan') {
-    const transform = 'translate('+v.tx+' '+v.ty+') scale('+v.scale+')';
-    const base = svg('g',{transform,'fill-rule':'evenodd',stroke:'#93b9af','stroke-width':1/v.scale},null,mapLayer);
-    svg('path',{d:earth.land,fill:'#fbfaf1'},null,base);
-    svg('path',{d:earth.lakes,fill:water},null,base);
+  const path = pts => 'M'+pts.join('L');
+  const drawAreas = (polys,fill,stroke) => {
+    const d = polys.map(poly=>poly.map(p=>path(p)+'Z').join('')).join('');
+    if (d) svg('path',{d,fill,stroke,'fill-rule':'evenodd','stroke-width':.9},null,mapLayer);
+  };
+  drawAreas(base.land,'#faf8ed','#9dbebc');
+  drawAreas(base.lakes,water,'#67aecb');
+  const line = (lines,style) => {
+    if (lines.length) svg('path',{d:lines.map(path).join(''),fill:'none',
+      'stroke-linejoin':'round','stroke-linecap':'round',...style},null,mapLayer);
+  };
+  line(base.rivers,{class:'river',stroke:'#62acca','stroke-width':1.6});
+  line(base.rails,{class:'rail',stroke:'#c09972','stroke-width':1.2,'stroke-dasharray':'4 3'});
+  for (const {point,code,name} of base.airports) {
+    const g = svg('g',{class:'airport',transform:'translate('+point+')'},null,mapLayer);
+    svg('title',{},[name,code].filter(Boolean).join(' · '),g);
+    svg('circle',{r:6.5,fill:'#79589a',stroke:'white','stroke-width':1},null,g);
+    svg('path',{d:'M0 -4V4 M-3 1L0 -1L3 1 M-1.5 4L0 3L1.5 4',transform:'rotate(35)',
+      fill:'none',stroke:'white','stroke-width':1.25,'stroke-linecap':'round'},null,g);
   }
   $('level').textContent = Math.round(zoom*100)+'%';
   $('less').disabled = zoom<=1;
@@ -69,7 +83,7 @@ function svg(tag, attrs, text, parent = plot) {
   parent.appendChild(node);
   return node;
 }
-function draw(scene, dx) {
+function draw(scene, dx, base) {
   const {width, height, points, obstacles} = scene;
   plot.setAttribute('viewBox', [0, 0, width, height].join(' '));
   plot.replaceChildren();
@@ -79,7 +93,7 @@ function draw(scene, dx) {
   svg('rect', {width:5, height:5, fill:'#eaf0ee'}, null, stripe);
   svg('path', {d:'M0 5L5 0', stroke:'#bccbc6','stroke-width':.7}, null, stripe);
   svg('rect',{width,height,fill:'#f9fcfa'});
-  if (isMap()) geography(view);
+  if (isMap()) geography(view,base);
   if (key === 'harbor') {
     const coast = svg('g',{transform:'translate(' + dx + ' 0)'});
     svg('path',{d:'M300 -10L356 32 388 20 429 55 459 57 447 90 403 105 409 120 375 131 383 165 354 185 380 212 350 232 320 228 304 253 336 281 320 330H600V-10Z',fill:'#d8eee7',stroke:'#bcdad1'}, null, coast);
@@ -177,7 +191,7 @@ function render(resetHistory = false) {
   }
   plan = nextPlan;
   fresh = next;
-  draw(scene,dx);
+  draw(scene,dx,isMap() ? baseLayers(atlas,earth,view) : null);
   showOffset(dx);
   $('size').textContent = scene.width + ' × ' + scene.height + ' px';
   $('visible').textContent = plan.visible;
@@ -221,11 +235,11 @@ function reset() {
   $('jump').value = '';
   setView();
   $('tools').hidden = !isMap();
-  $('credit').hidden = key !== 'japan';
+  $('credit').hidden = $('features').hidden = !isMap();
   $('zone').hidden = isMap() || !scenes[key].obstacles.length;
   plot.classList.toggle('map',isMap());
   $('help').textContent = key === 'custom'
-    ? '本地点位 · 拖动或用方向键平移，选择点位可放大。切换场景会保留数据，刷新页面会清除。'
+    ? '离线区域底图经概化，街区尺度可能缺少细节。切换场景保留点位，刷新页面清除。'
     : key === 'japan'
     ? '拖动地图或使用方向键平移。选择城市可定位到 4 倍视图，点击初始视图返回。仅标注数据集收录的日本城市。'
     : help;

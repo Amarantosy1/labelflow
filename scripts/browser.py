@@ -21,6 +21,8 @@ window.addEventListener('load', () => {
   check(get('plot').querySelectorAll('path').length > 2);
   check(get('plot').querySelectorAll('.pin').length >= 52);
   check(get('visible').textContent !== '0');
+  check(get('plot').querySelector('g.airport') && get('plot').querySelector('path.rail'));
+  check(get('plot').querySelector('path.river') && !get('features').hidden);
   check(get('tools').scrollWidth <= get('tools').clientWidth);
   get('more').click();
   check(get('level').textContent === '150%');
@@ -42,7 +44,7 @@ window.addEventListener('load', () => {
   get('example').click();
   get('apply').click();
   check(!get('importer').open && !get('custom').hidden);
-  check(get('total').textContent === '/ 20' && get('credit').hidden);
+  check(get('total').textContent === '/ 20' && !get('credit').hidden);
   check(get('jump').options.length === 21 && get('plot').textContent.includes('中央车站'));
   check(document.documentElement.scrollWidth <= innerWidth);
   check(get('custom').getBoundingClientRect().right <= innerWidth);

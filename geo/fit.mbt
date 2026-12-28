@@ -2,6 +2,10 @@
 /// A ready-to-layout scene and the corresponding unrounded pixel positions.
 /// Retain the latter for zooming into clusters without losing precision.
 pub struct FittedMap {
+  // Normalized Mercator center (x can exceed 1 across the date line)
+  // and the size in pixels of one full world, for aligning other layers.
+  center : (Double, Double)
+  world_size : Double
   scene : @flow.Scene
   positions : Array[(Double, Double)]
 }
@@ -49,11 +53,16 @@ pub fn fit_points(
   }
   let w = width.to_double() - 1.0
   let h = height.to_double() - 1.0
-  let scale = 0.8 *
+  // A single location has no extent. Use a regional view for its backdrop.
+  let scale = if east == west && top == bottom {
+    19440.0
+  } else {
+    0.8 *
     @cmp.minimum(
       w / @cmp.maximum(east - west, 1.0e-12),
       h / @cmp.maximum(bottom - top, 1.0e-12),
     )
+  }
   let positions = world.map(pair => {
     (
       (width / 2).to_double() + (pair.0 - west - (east - west) / 2.0) * scale,
@@ -81,5 +90,10 @@ pub fn fit_points(
   scene.validate() catch {
     @flow.InvalidScene(msg) => raise InvalidGeoJSON(msg)
   }
-  { scene, positions, }
+  {
+    scene,
+    positions,
+    center: ((west + east) / 2.0, (top + bottom) / 2.0),
+    world_size: scale,
+  }
 }

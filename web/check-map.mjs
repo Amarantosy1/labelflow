@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
+import { prepareAtlas, baseLayers } from './atlas.mjs';
 import { camera, mapScene, prepareMap, prepareImported } from './map.mjs';
 
 const js = readFileSync('_build/js/release/build/web/web.js');
@@ -9,8 +10,14 @@ const data = JSON.parse(readFileSync('examples/geo/japan.json'));
 const map = prepareMap(data,project_geo);
 assert.match(JSON.parse(project_geo('[[0,95]]')).error,/invalid/);
 assert.equal(map.cities.length,69);
-assert.equal(map.land.split('M').length-1,data.land.flat().length);
-assert.equal(map.lakes.split('M').length-1,data.lakes.flat().length);
+const atlas = prepareAtlas(JSON.parse(readFileSync('examples/geo/atlas.json')));
+const overview = baseLayers(atlas,map,camera(map,760,480,1,0,0));
+assert.ok(overview.land.length && overview.lakes.length && overview.rails.length && overview.rivers.length);
+const haneda = overview.airports.find(a=>a.code==='HND');
+assert.ok(Math.abs(haneda.point[0]-(380+54*(139.784046-135.45))) < 0.1);
+const moved = baseLayers(atlas,map,camera(map,760,480,1,13,-20));
+const airport = moved.airports.find(a=>a.code==='HND');
+assert.deepEqual(airport.point,[haneda.point[0]-13,haneda.point[1]+20]);
 const initial = mapScene(map,camera(map,760,480,1,0,0));
 assert.deepEqual(initial,JSON.parse(readFileSync('examples/japan.json')));
 const tokyo = map.cities.find(c=>c.name==='东京');
@@ -76,3 +83,17 @@ assert.match(JSON.parse(import_geojson(sample,'station')).error,/features\[0\].p
 const tooMany = {type:'FeatureCollection',features:Array(1001).fill(row)};
 assert.match(JSON.parse(import_geojson(JSON.stringify(tooMany),'station')).error,/1000/);
 console.log('GeoJSON: all three Native reports match desktop, field and size checks passed');
+
+function atLocations(coords) {
+  const features=coords.map((coordinates,i)=>({type:'Feature',geometry:{type:'Point',coordinates},properties:{name:String(i)}}));
+  return prepareImported(JSON.parse(import_geojson(JSON.stringify({type:'FeatureCollection',features}),'name')));
+}
+const airportMap=atLocations([[139.784046,35.549061]]);
+const here=baseLayers(atlas,airportMap,camera(airportMap,760,480,1,0,0));
+assert.deepEqual(here.airports.find(a=>a.code==='HND').point,[380,240]);
+const dateline=atLocations([[179,0],[-179,0]]);
+const seam=prepareAtlas({unit:360,land:[],lakes:[],rails:[],rivers:[],airports:[[2,359,180,'a'],[2,1,180,'b']]});
+const crossing=baseLayers(seam,dateline,camera(dateline,760,480,1,0,0));
+assert.equal(crossing.airports.length,2);
+crossing.airports.forEach((a,i)=>assert.ok(Math.abs(a.point[0]-380-dateline.cities[i].x)<0.1));
+console.log('Atlas: real layers, rigid translations, single-point focus and date-line wrap passed');

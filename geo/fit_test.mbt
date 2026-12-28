@@ -31,3 +31,22 @@ test "date line neighbors stay close and preserve north and east" {
   assert_true((p[1].x - p[0].x - (p[0].y - p[1].y)).abs() <= 1)
   assert_true(p[0].x == p[2].x && fit.positions[0].0 < fit.positions[2].0)
 }
+
+///|
+test "a second Mercator layer can reconstruct the same unwrapped pixels" {
+  let rows = [station("a", 179, 22), station("b", -178, 24)]
+  let fit = @geo.fit_points(rows)
+  for i, p in rows {
+    let (x, y) = @geo.project(p.coordinates.0, p.coordinates.1)
+    let dx = x - fit.center.0
+    let pixel = fit.positions[i]
+    assert_true(
+      (pixel.0 - 380 - (dx - dx.round()) * fit.world_size).abs() < 0.00001,
+    )
+    assert_true(
+      (pixel.1 - 240 - (y - fit.center.1) * fit.world_size).abs() < 0.00001,
+    )
+  }
+  let one = @geo.fit_points([rows[0]])
+  assert_true(one.center == @geo.project(179, 22) && one.world_size == 19440)
+}
