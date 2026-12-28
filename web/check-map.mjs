@@ -36,3 +36,22 @@ for (const z of [1,1.5,2,3,4,3,2,1]) {
   assert.ok(fresh.placed.every(p=>plan.placed.some(q=>q.id===p.id)));
 }
 console.log('Map: independent projection, clipped camera, Tokyo focus and zoom sequence passed');
+
+// A fractional pan must translate every shared point by the same integer
+// delta. Otherwise touching labels oscillate between legal and overlapping.
+for (const [w,h] of [[760,480],[400,390]]) {
+  for (const zoom of [1,1.5,4]) {
+    const start = camera(map,w,h,zoom,0,0);
+    const original = new Map(mapScene(map,start).points.map(p=>[p.id,p]));
+    for (let step=1; step<=24; step++) {
+      const next = camera(map,w,h,zoom,step*0.31,-step*0.72);
+      const offsets = new Set();
+      for (const p of mapScene(map,next).points) {
+        const first = original.get(p.id);
+        if (first) offsets.add([p.x-first.x,p.y-first.y].join(','));
+      }
+      assert.equal(offsets.size,1,'rigid pan at '+zoom+'x, sample '+step);
+    }
+  }
+}
+console.log('Rigid map translations passed at desktop and mobile scales');

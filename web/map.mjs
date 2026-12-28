@@ -25,15 +25,19 @@ export function camera(map, width, height, zoom, x, y) {
     width / (map.se[0]-map.nw[0]), height / (map.se[1]-map.nw[1]));
   const limit = (v, axis, size) => Math.min(map.se[axis]-size/(2*scale),
     Math.max(map.nw[axis]+size/(2*scale),v));
-  return {width,height,scale,x:limit(x,0,width),y:limit(y,1,height)};
+  x = limit(x,0,width);
+  y = limit(y,1,height);
+  // Quantize the camera, not each city relative to a moving origin.
+  const tx = width/2 - Math.round(x*scale), ty = height/2 - Math.round(y*scale);
+  return {width,height,scale,x,y,tx,ty};
 }
 
 export function mapScene(map, view) {
-  const {width,height,scale} = view;
+  const {width,height,scale,tx,ty} = view;
   const points = [];
   for (const c of map.cities) {
-    const x = Math.round((c.x-view.x)*scale + width/2);
-    const y = Math.round((c.y-view.y)*scale + height/2);
+    const x = Math.round(c.x*scale) + tx;
+    const y = Math.round(c.y*scale) + ty;
     if (x<0 || y<0 || x>=width || y>=height) continue;
     points.push({id:c.id,text:c.name,x,y,w:c.name.length*14+12,h:22,priority:10-c.rank});
   }

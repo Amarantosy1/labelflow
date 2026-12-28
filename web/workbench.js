@@ -42,7 +42,7 @@ mobile.onchange = () => { if (isMap()) reset(); };
 function geography(v) {
   const water = '#d9eeed';
   svg('rect',{width:v.width,height:v.height,fill:water});
-  const transform = 'translate('+v.width/2+' '+v.height/2+') scale('+v.scale+') translate('+(-v.x)+' '+(-v.y)+')';
+  const transform = 'translate('+v.tx+' '+v.ty+') scale('+v.scale+')';
   const base = svg('g',{transform,'fill-rule':'evenodd',stroke:'#93b9af','stroke-width':1/v.scale});
   svg('path',{d:earth.land,fill:'#fbfaf1'},null,base);
   svg('path',{d:earth.lakes,fill:water},null,base);
