@@ -54,6 +54,7 @@ fn solve(
   groups : Array[Candidates],
   repair : Bool,
   indexed~ : Bool = true,
+  previous? : Map[String, Anchor],
 ) -> Array[Placement?] {
   let order = Array::makei(groups.length(), i => i)
   order.sort_by((i, j) => {
@@ -81,6 +82,11 @@ fn solve(
         try_move(i, groups, result, occupied)
       }
     }
+  }
+  if previous is Some(history) {
+    restore_anchors(groups, order, result, occupied, history)
+  }
+  if repair || previous is Some(_) {
     // A later move can unlock a position for an earlier point.
     for i in order {
       if result[i] is None {
@@ -105,6 +111,11 @@ pub fn Scene::layout(
 ) -> Layout raise InvalidScene {
   let groups = self.candidates(right_only=strategy is Right)
   let result = solve(groups, strategy is Repair)
+  to_layout(groups, result)
+}
+
+///|
+fn to_layout(groups : Array[Candidates], result : Array[Placement?]) -> Layout {
   let placed = []
   let hidden = []
   for i, g in groups {

@@ -77,6 +77,15 @@ pub fn Scene::checked_layout(
   strategy~ : Strategy = Repair,
 ) -> Layout raise InvalidScene {
   let plan = self.layout(strategy~)
+  self.audit_result(plan, strategy)
+}
+
+///|
+fn Scene::audit_result(
+  self : Scene,
+  plan : Layout,
+  strategy : Strategy,
+) -> Layout raise InvalidScene {
   let errors = self.verify(plan, strategy~)
   if !errors.is_empty() {
     raise InvalidScene(errors.join("; "))

@@ -48,6 +48,7 @@ pub(all) struct Layout {
   placed : Array[Placement]
   hidden : Array[Hidden]
 }
+pub fn Layout::anchors(Self) -> Map[String, Anchor]
 pub fn Layout::report(Self) -> @json.Json
 
 #derive(Eq, @debug.Debug)
@@ -100,6 +101,7 @@ pub fn Scene::candidates(Self, right_only? : Bool) -> Array[Candidates] raise In
 pub fn Scene::checked_layout(Self, strategy? : Strategy) -> Layout raise InvalidScene
 pub fn Scene::layout(Self, strategy? : Strategy) -> Layout raise InvalidScene
 pub fn Scene::parse(StringView) -> Self raise InvalidScene
+pub fn Scene::relayout(Self, Map[String, Anchor], strategy? : Strategy) -> Layout raise InvalidScene
 pub fn Scene::validate(Self) -> Unit raise InvalidScene
 pub fn Scene::verify(Self, Layout, strategy? : Strategy) -> Array[String] raise InvalidScene
 
