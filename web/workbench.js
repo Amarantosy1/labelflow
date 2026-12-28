@@ -1,8 +1,57 @@
 const $ = id => document.getElementById(id);
 const plot = $('plot'), pan = $('pan'), mode = $('mode'), remember = $('remember');
 const reasons = {outside:'越界', obstacle:'禁放区', marker:'遮挡点位', mixed:'多重限制', conflict:'标签冲突'};
-let key = 'harbor', plan, fresh, timer, drag;
+let key = 'japan', plan, fresh, timer, drag;
 let counts, steps;
+const earth = prepareMap(region,project_geo);
+const cities = new Map(earth.cities.map(c=>[c.id,c]));
+const mobile = matchMedia('(max-width:767px)');
+let view, zoom = 1, slideOrigin = 0, focus = '';
+const help = $('help').textContent;
+const isMap = () => key === 'japan';
+for (const city of earth.cities) {
+  $('jump').add(new Option(city.name + ' · ' + city.en, city.id));
+}
+function setView(x=0, y=0) {
+  view = camera(earth, mobile.matches?400:760, mobile.matches?390:480, zoom, x, y);
+}
+function moveMap(x,y) {
+  stop();
+  pan.value = 0;
+  setView(x,y);
+  slideOrigin = view.x;
+  render();
+}
+function setZoom(value) {
+  zoom = Math.max(1,Math.min(6,value));
+  moveMap(view.x,view.y);
+}
+function locate(id) {
+  const c = cities.get(id);
+  if (!c) return reset();
+  focus = c.id;
+  $('jump').value = focus;
+  zoom = 4;
+  moveMap(c.x,c.y);
+}
+$('jump').onchange = () => locate($('jump').value);
+$('less').onclick = () => setZoom(zoom/1.5);
+$('more').onclick = () => setZoom(zoom*1.5);
+$('home').onclick = () => reset();
+mobile.onchange = () => { if (isMap()) reset(); };
+function geography(v) {
+  const water = '#d9eeed';
+  svg('rect',{width:v.width,height:v.height,fill:water});
+  const transform = 'translate('+v.width/2+' '+v.height/2+') scale('+v.scale+') translate('+(-v.x)+' '+(-v.y)+')';
+  const base = svg('g',{transform,'fill-rule':'evenodd',stroke:'#93b9af','stroke-width':1/v.scale});
+  svg('path',{d:earth.land,fill:'#fbfaf1'},null,base);
+  svg('path',{d:earth.lakes,fill:water},null,base);
+  $('level').textContent = Math.round(zoom*100)+'%';
+  $('less').disabled = zoom<=1;
+  $('more').disabled = zoom>=6;
+  const c = cities.get(focus);
+  $('loc').textContent = c ? c.coordinates[1].toFixed(3)+'°N  '+c.coordinates[0].toFixed(3)+'°E' : earth.cities.length+' 个城市点';
+}
 function svg(tag, attrs, text, parent = plot) {
   const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
   for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
@@ -20,13 +69,14 @@ function draw(scene, dx) {
   svg('rect', {width:5, height:5, fill:'#eaf0ee'}, null, stripe);
   svg('path', {d:'M0 5L5 0', stroke:'#bccbc6','stroke-width':.7}, null, stripe);
   svg('rect',{width,height,fill:'#f9fcfa'});
+  if (isMap()) geography(view);
   if (key === 'harbor') {
     const coast = svg('g',{transform:'translate(' + dx + ' 0)'});
     svg('path',{d:'M300 -10L356 32 388 20 429 55 459 57 447 90 403 105 409 120 375 131 383 165 354 185 380 212 350 232 320 228 304 253 336 281 320 330H600V-10Z',fill:'#d8eee7',stroke:'#bcdad1'}, null, coast);
     svg('path',{d:'M-90 220L130 90 300 94 360 64M80 -20L189 130 240 300M60 320L180 148 310 128 380 180M140 10L280 120 342 220M20 150L190 236 310 230',fill:'none',stroke:'#e9efec','stroke-width':5}, null, coast);
     svg('path',{d:'M384 160Q434 170 490 81M390 170Q429 238 490 268',fill:'none',stroke:'#98c6ba','stroke-dasharray':'4 4'}, null, coast);
   }
-  svg('rect',{width,height,fill:'url(#dots)'});
+  if (!isMap()) svg('rect',{width,height,fill:'url(#dots)'});
   for (const r of obstacles) {
     svg('rect',{x:r.x,y:r.y,width:r.w,height:r.h,rx:2,fill:'url(#stripes)',stroke:'#99ada6'});
   }
@@ -34,13 +84,14 @@ function draw(scene, dx) {
   const hidden = new Map(plan.hidden.map(p => [p.id,reasons[p.reason]]));
   for (const p of points) {
     const label = placed.get(p.id);
+    const selected = isMap() && focus === p.id;
     if (label) {
       const {x,y,w,h} = label.rect;
       const endX = Math.max(x,Math.min(x+w,p.x)), endY = Math.max(y,Math.min(y+h,p.y));
       svg('path',{d:'M'+p.x+' '+p.y+'L'+endX+' '+endY,stroke:'#398b77','stroke-width':1});
-      svg('rect',{x:x+.5,y:y+.5,width:w-1,height:h-1,rx:4,fill:'white',stroke:'#c4d6cf','stroke-width':.75});
-      const labelNode = svg('text',{x:x+w/2,y:y+h/2,'font-size':key==='harbor'?11:10,'font-weight':550,
-        'text-anchor':'middle','dominant-baseline':'central',fill:'#1b3931'},p.text);
+      svg('rect',{x:x+.5,y:y+.5,width:w-1,height:h-1,rx:4,fill:selected?'#16765f':'white',stroke:selected?'#104a3d':'#c4d6cf','stroke-width':.75});
+      const labelNode = svg('text',{x:x+w/2,y:y+h/2,'font-size':isMap()?14:key==='harbor'?11:10,'font-weight':550,
+        'text-anchor':'middle','dominant-baseline':'central',fill:selected?'white':'#1b3931'},p.text);
       if (labelNode.getComputedTextLength() > w - 5) {
         labelNode.setAttribute('textLength',w-5);
         labelNode.setAttribute('lengthAdjust','spacingAndGlyphs');
@@ -48,7 +99,13 @@ function draw(scene, dx) {
     }
     const marker = svg('circle',{cx:p.x,cy:p.y,r:3.4,fill:label?'#16765f':'white',
       stroke:label?'white':'#192926','stroke-width':1.4});
-    svg('title',{},p.text+' · '+(label?.anchor || hidden.get(p.id)),marker);
+    const city = isMap() && cities.get(p.id);
+    const name = city ? p.text+' · '+city.en+' · '+city.coordinates.join(', ') : p.text;
+    svg('title',{},name+' · '+(label?.anchor || hidden.get(p.id)),marker);
+    if (city) {
+      marker.classList.add('pin');
+      marker.onclick = () => locate(p.id);
+    }
   }
 }
 function run(input, strategy, previous) {
@@ -66,8 +123,9 @@ function tally(i, before, after) {
 }
 function render(resetHistory = false) {
   const dx = Number(pan.value), src = scenes[key];
-  const points = src.points.map(p => ({...p,x:p.x+dx})).filter(p => p.x>=0 && p.x<src.width);
-  const scene = {...src,points}, input = JSON.stringify(scene);
+  const scene = isMap() ? mapScene(earth,view) : {...src,points:
+    src.points.map(p => ({...p,x:p.x+dx})).filter(p => p.x>=0 && p.x<src.width)};
+  const {points} = scene, input = JSON.stringify(scene);
   const next = run(input,mode.value);
   const nextPlan = !resetHistory && remember.checked ? run(input,mode.value,plan) : next;
   if (resetHistory) {
@@ -82,7 +140,7 @@ function render(resetHistory = false) {
   fresh = next;
   draw(scene,dx);
   $('offset').textContent = dx + ' px';
-  $('size').textContent = src.width + ' × ' + src.height + ' px';
+  $('size').textContent = scene.width + ' × ' + scene.height + ' px';
   $('visible').textContent = plan.visible;
   $('total').textContent = '/ ' + plan.total;
   $('fill').style.width = (100*plan.visible/Math.max(plan.total,1)) + '%';
@@ -91,12 +149,21 @@ function render(resetHistory = false) {
   $('list').replaceChildren();
   for (const h of plan.hidden) {
     const item = document.createElement('li'), reason = document.createElement('span');
-    item.textContent = points.find(p => p.id === h.id).text;
+    const name = points.find(p => p.id === h.id).text;
+    if (isMap()) {
+      const button = document.createElement('button');
+      button.textContent = name + ' ↗';
+      button.setAttribute('aria-label','定位 '+name);
+      button.onclick = () => locate(h.id);
+      item.append(button);
+    } else {
+      item.textContent = name;
+    }
     reason.textContent = reasons[h.reason];
     item.append(reason);
     $('list').append(item);
   }
-  if (!plan.hidden.length) $('list').textContent = '所有标签均已显示';
+  if (!plan.hidden.length) $('list').textContent = points.length ? '所有标签均已显示' : '视口内无点位，可重置视图';
   const ratio = c => c.changed + '/' + c.common;
   $('status').textContent = steps ? '方向变化 · 当前 ' + ratio(counts[1]) + '，独立布局 ' + ratio(counts[0])
     : '回放可对比连续可见标签的换向次数。';
@@ -108,6 +175,17 @@ function stop() {
 }
 function reset() {
   stop();
+  zoom = 1;
+  focus = '';
+  $('jump').value = '';
+  setView();
+  slideOrigin = view.x;
+  $('tools').hidden = $('credit').hidden = !isMap();
+  $('zone').hidden = isMap() || !scenes[key].obstacles.length;
+  plot.classList.toggle('map',isMap());
+  $('help').textContent = isMap()
+    ? '拖动地图或使用方向键平移。选择城市可定位到 4 倍视图，点击初始视图返回。仅标注数据集收录的日本城市。'
+    : help;
   pan.value = 0;
   render(true);
 }
@@ -122,7 +200,11 @@ mode.onchange = () => {
   render(true);
 };
 remember.onchange = () => { stop(); render(true); };
-pan.oninput = () => { stop(); render(); };
+function slide() {
+  if (isMap()) setView(slideOrigin-Number(pan.value)/view.scale,view.y);
+  render();
+}
+pan.oninput = () => { stop(); slide(); };
 $('reset').onclick = reset;
 $('play').onclick = () => {
   if (timer) return stop();
@@ -130,23 +212,39 @@ $('play').onclick = () => {
   $('play').textContent = '停止回放';
   timer = setInterval(() => {
     pan.value = -5*Math.min(steps+1,31-steps);
-    render();
+    slide();
     if (steps === 32) stop();
   },140);
+};
+plot.onkeydown = e => {
+  if (!isMap()) return;
+  const shift = {ArrowLeft:[-40,0],ArrowRight:[40,0],ArrowUp:[0,-40],ArrowDown:[0,40]}[e.key];
+  if (!shift) return;
+  e.preventDefault();
+  moveMap(view.x+shift[0]/view.scale,view.y+shift[1]/view.scale);
 };
 plot.onpointerdown = e => {
   if (!e.isPrimary || e.button !== 0) return;
   stop();
-  drag = {x:e.clientX,dx:Number(pan.value)};
-  plot.setPointerCapture(e.pointerId);
+  drag = {x:e.clientX,y:e.clientY,dx:Number(pan.value),view};
 };
 plot.onpointermove = e => {
   if (!drag || !e.isPrimary) return;
-  const old = pan.value;
-  pan.value = Math.round(drag.dx+(e.clientX-drag.x)*scenes[key].width/plot.clientWidth);
-  if (pan.value !== old) render();
+  const dx = e.clientX-drag.x, dy = e.clientY-drag.y;
+  if (!plot.hasPointerCapture(e.pointerId)) {
+    if (!e.buttons || Math.hypot(dx,dy)<3) return;
+    plot.setPointerCapture(e.pointerId);
+  }
+  if (isMap()) {
+    const factor = drag.view.width / plot.clientWidth / drag.view.scale;
+    moveMap(drag.view.x-dx*factor, drag.view.y-dy*factor);
+  } else {
+    const old = pan.value;
+    pan.value = Math.round(drag.dx+dx*scenes[key].width/plot.clientWidth);
+    if (pan.value !== old) render();
+  }
 };
-plot.onlostpointercapture = () => { drag = null; };
+plot.onlostpointercapture = plot.onpointercancel = window.onpointerup = () => { drag = null; };
 $('download').onclick = () => {
   const url = URL.createObjectURL(new Blob([JSON.stringify(plan,null,2)],{type:'application/json'}));
   const link = document.createElement('a');

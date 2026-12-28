@@ -2,7 +2,8 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LabelFlow · 标注实验室</title>
+<title>LabelFlow · 地图标注实验室</title>
+<meta name="description" content="用真实城市坐标体验 MoonBit 自动标注。缩放、平移、切换布局策略，比较标签碰撞与方向稳定性。">
 <style>
 *{box-sizing:border-box}
 :root{--ink:#192926;--jade:#16765f;--muted:#566762;--line:#d9e1de;--wash:#ecf5f1;--mono:"Geist Mono",Menlo,monospace}
@@ -47,6 +48,8 @@ input[type=range]{width:100%;height:44px}
 #play{flex:1;color:var(--jade)}
 #list{margin:10px 0 0;padding:0;list-style:none;max-height:144px;overflow:auto}
 li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:14px}
+li:has(button){align-items:center;padding:0}
+li button{padding:0 2px;border:none;color:var(--jade)}
 li span{color:var(--muted)}
 #status{margin-top:10px;min-height:21px}
 footer{margin-bottom:28px;flex-wrap:wrap}
@@ -54,6 +57,27 @@ a{color:var(--jade)}
 #help{padding:12px 22px;background:#fafcfb;border-top:1px solid var(--line)}
 @media(max-width:960px){main{grid-template-columns:minmax(0,1fr) 268px;gap:12px}aside>div{padding:16px}nav{padding:12px}nav button{padding:0 10px}}
 @media(max-width:767px){main{grid-template-columns:1fr;margin-block:14px}header small,nav small{display:none}header>div{min-height:66px}nav div{flex:1}nav button{flex:1;padding:0 3px;font-size:14px}#download{padding:0 10px;font-size:14px}.legend{gap:12px;padding:12px}.legend span{gap:4px}#help{padding:10px 12px}}
+[hidden]{display:none!important}
+#plot.map{touch-action:none}
+#tools{display:flex;gap:8px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}
+#tools select{margin:0;width:155px}
+#tools button:disabled{opacity:.45;cursor:default}
+#tools button{min-width:44px;padding:0 10px}
+#tools output{min-width:52px;text-align:center}
+#loc{margin-left:auto;color:var(--muted);font:13px var(--mono)}
+#credit{margin-left:auto;font-size:13px}
+#plot .pin{cursor:pointer}
+#plot:focus-visible{outline:2px solid var(--jade);outline-offset:-3px}
+@media(max-width:1060px){#loc,nav small{display:none}}
+@media(max-width:767px){
+  #tools{gap:4px;padding:8px}
+  #tools select{flex:1;min-width:0;padding:0 4px}
+  #tools output{min-width:42px;font-size:13px}
+  #tools button{padding:0 6px;font-size:14px;white-space:nowrap}
+  #credit{margin-left:0}
+  nav{padding:8px}
+  nav button{font-size:13px;white-space:nowrap}
+}
 </style>
 <header><div>
 <div class="row"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" fill="#16765f" rx="10"/><path d="M8 25L17 12H28M16 24H27" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/><circle cx="9" cy="24" r="4" fill="white"/></svg><strong>LabelFlow</strong><small>标注实验室</small></div>
@@ -61,9 +85,14 @@ a{color:var(--jade)}
 </div></header>
 <main>
 <section>
-<nav aria-label="场景"><div><button data-scene="harbor" aria-pressed="true">港区地图</button><button data-scene="scatter">散点图</button><button data-scene="board">电路板</button></div><small id="size"></small></nav>
-<svg id="plot" role="img" aria-label="当前布局图"></svg>
-<div class="legend"><span><i></i>已标注</span><span><i class="empty"></i>已隐藏</span><span><i class="zone"></i>禁放区</span></div>
+<nav aria-label="场景"><div><button data-scene="japan" aria-pressed="true">日本城市</button><button data-scene="harbor" aria-pressed="false">模拟港区</button><button data-scene="scatter">散点图</button><button data-scene="board">电路板</button></div><small id="size"></small></nav>
+<div id="tools">
+<select id="jump" aria-label="定位城市"><option value="">定位城市</option></select>
+<button id="less" aria-label="缩小地图">−</button><output id="level"></output><button id="more" aria-label="放大地图">＋</button>
+<button id="home">初始视图</button><span id="loc"></span>
+</div>
+<svg id="plot" tabindex="0" role="img" aria-label="当前布局图"></svg>
+<div class="legend"><span><i></i>已标注</span><span><i class="empty"></i>已隐藏</span><span id="zone"><i class="zone"></i>禁放区</span><a id="credit" href="https://www.naturalearthdata.com/about/terms-of-use/" target="_blank" rel="noopener">Natural Earth v5.1.2 ↗</a></div>
 <p id="help" class="hint">横向拖动画布，观察标注如何避开边界和禁放区。悬停在点上可查看名称与方向。</p>
 </section>
 <aside>
@@ -83,8 +112,10 @@ a{color:var(--jade)}
 <footer><span>MoonBit · 本地计算 · 无需联网</span><a href="https://github.com/Amarantosy1/labelflow">源代码 ↗</a></footer>
 <!-- LICENSES -->
 <script type="module">
-import {place} from "data:text/javascript;base64,ENGINE";
+import {place,project_geo} from "data:text/javascript;base64,ENGINE";
 const scenes = SCENES;
+const region = REGION_DATA;
+/* MAP_MODULE */
 /* WORKBENCH */
 </script>
 </html>

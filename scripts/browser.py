@@ -1,4 +1,5 @@
 """Exercise the built HTML via a temporary, offline Chromium profile."""
+import html
 from pathlib import Path
 import shutil
 import subprocess
@@ -14,7 +15,28 @@ window.addEventListener('load', () => {
   const check = value => { if (!value) throw Error('Unexpected result'); };
   const select = name => document.querySelector('[data-scene="' + name + '"]').click();
   check(document.documentElement.scrollWidth <= innerWidth);
-  check(get('visible').textContent === '22');
+  check(get('jump').options.length === 70);
+  check(get('plot').querySelectorAll('path').length > 2);
+  check(get('plot').querySelectorAll('.pin').length >= 52);
+  check(get('visible').textContent !== '0');
+  check(get('tools').scrollWidth <= get('tools').clientWidth);
+  get('more').click();
+  check(get('level').textContent === '150%');
+  get('less').click();
+  check(get('level').textContent === '100%');
+  get('jump').selectedIndex = 1;
+  get('jump').dispatchEvent(new Event('change'));
+  check(get('level').textContent === '400%');
+  check(get('plot').textContent.includes('东京'));
+  get('plot').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft'}));
+  check(get('status').textContent.includes('方向变化'));
+  get('home').click();
+  check(get('level').textContent === '100%');
+  check(get('list').querySelector('button'));
+  get('list').querySelector('button').click();
+  check(get('level').textContent === '400%');
+  select('harbor');
+  check(get('tools').hidden && get('visible').textContent === '22');
   select('board');
   check(get('visible').textContent === '6');
   select('scatter');
@@ -30,14 +52,19 @@ window.addEventListener('load', () => {
     check(get('status').textContent.includes('9/702'));
     check(get('status').textContent.includes('18/702'));
     check(get('pan').value === '0');
-    document.body.dataset.audit = 'passed';
+    parent.postMessage('pass','*');
   }, 5200);
 });
 </script>
 """
 with tempfile.TemporaryDirectory() as tmp:
     sample = Path(tmp) / "probe.html"
-    sample.write_text(page.replace("</html>", probe + "</html>"), encoding="utf-8")
+    # Desktop Chrome can clamp --window-size to 500px. Test a real narrow viewport.
+    inner = page.replace("</html>", probe + "</html>")
+    sample.write_text('<iframe width="360" height="1600" srcdoc="' +
+                      html.escape(inner, quote=True) + '"></iframe>' +
+                      '<script>window.addEventListener("message",e=>{if(e.data==="pass") '
+                      'document.body.dataset.audit="passed"})</script>', encoding="utf-8")
     proc = subprocess.run([chrome, "--headless", "--disable-background-networking",
                            "--no-first-run", "--disable-sync", f"--user-data-dir={tmp}/profile",
                            "--window-size=390,980", "--virtual-time-budget=6500",
