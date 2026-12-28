@@ -10,11 +10,13 @@ chrome = (shutil.which("google-chrome") or shutil.which("chromium") or
 page = Path("_build/LabelFlow.html").read_text(encoding="utf-8")
 probe = """
 <script>
+window.addEventListener('error', e => parent.postMessage('error: ' + e.message, '*'));
 window.addEventListener('load', () => {
   const get = id => document.getElementById(id);
   const check = value => { if (!value) throw Error('Unexpected result'); };
   const select = name => document.querySelector('[data-scene="' + name + '"]').click();
   check(document.documentElement.scrollWidth <= innerWidth);
+  checkPan();
   check(get('jump').options.length === 70);
   check(get('plot').querySelectorAll('path').length > 2);
   check(get('plot').querySelectorAll('.pin').length >= 52);
@@ -60,15 +62,18 @@ window.addEventListener('load', () => {
 with tempfile.TemporaryDirectory() as tmp:
     sample = Path(tmp) / "probe.html"
     # Desktop Chrome can clamp --window-size to 500px. Test a real narrow viewport.
-    inner = page.replace("</html>", probe + "</html>")
+    drag_tests = Path("web/check-pan.js").read_text(encoding="utf-8")
+    inner = page.replace("</html>", "<script>" + drag_tests + "</script>" + probe + "</html>")
     sample.write_text('<iframe width="360" height="1600" srcdoc="' +
                       html.escape(inner, quote=True) + '"></iframe>' +
                       '<script>window.addEventListener("message",e=>{if(e.data==="pass") '
-                      'document.body.dataset.audit="passed"})</script>', encoding="utf-8")
+                      'document.body.dataset.audit="passed"; else document.body.dataset.failure=e.data})</script>', encoding="utf-8")
     proc = subprocess.run([chrome, "--headless", "--disable-background-networking",
                            "--no-first-run", "--disable-sync", f"--user-data-dir={tmp}/profile",
                            "--window-size=390,980", "--virtual-time-budget=6500",
                            "--dump-dom", sample.as_uri()], capture_output=True, timeout=45)
     if proc.returncode or b'data-audit="passed"' not in proc.stdout:
-        raise RuntimeError("HTML smoke test failed. " + proc.stderr.decode(errors="replace")[-700:])
-    print("Chrome: responsive viewport, scenes, strategy switch and 33-frame replay passed")
+        failure = proc.stdout.split(b'data-failure="',1)
+        detail = failure[1].split(b'"',1)[0] if len(failure)>1 else proc.stderr[-700:]
+        raise RuntimeError("HTML smoke test failed. " + detail.decode(errors="replace"))
+    print("Chrome: responsive viewport, drag gestures, scenes, strategy switch and 33-frame replay passed")

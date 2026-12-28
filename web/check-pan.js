@@ -1,0 +1,76 @@
+// Run inside the browser smoke-test iframe. Synthetic events cannot acquire
+// native pointer capture. Substitute that boundary and drive frame ticks here.
+function checkPan() {
+  const plot = document.getElementById('plot');
+  const pan = document.getElementById('pan');
+  const status = () => document.getElementById('status').textContent;
+  const home = () => document.getElementById('home').click();
+  const layer = () => plot.querySelector('.map-layer');
+  const first = layer(), previous = status(), pin = plot.querySelector('.pin');
+  const normalRAF = window.requestAnimationFrame, normalCancel = window.cancelAnimationFrame;
+  const assert = (condition, message) => { if (!condition) throw Error(message); };
+  const event = (type, x, y, target=plot, pointerId=3) => target.dispatchEvent(
+    new PointerEvent(type,{bubbles:true,isPrimary:true,pointerId,clientX:x,clientY:y,button:0})
+  );
+  let captured, pending;
+  plot.setPointerCapture = id => { captured = id; };
+  plot.hasPointerCapture = id => captured === id;
+  plot.releasePointerCapture = () => { captured = null; };
+  window.requestAnimationFrame = cb => {
+    assert(!pending,'pointer moves must coalesce into one preview');
+    pending = cb;
+    return 1;
+  };
+  window.cancelAnimationFrame = id => { if (id === 1) pending = null; };
+  const tick = () => { const fn = pending; pending = null; fn(); };
+  try {
+    const start = pin.getBoundingClientRect();
+    event('pointerdown',130,130,pin);
+    event('pointermove',129,130);
+    assert(!pending && captured === 3,'tap threshold and pointer capture');
+    for (let i=1; i<=10; i++) event('pointermove',130-3*i,130+i);
+    event('pointerup',100,140,plot,9);
+    tick();
+    const dest = pin.getBoundingClientRect();
+    assert(Math.abs(dest.x-start.x+30)<0.1 && Math.abs(dest.y-start.y-10)<0.1,
+           'marker must follow the pointer in CSS pixels');
+    assert(layer()===first && status()===previous && pan.value!=='0','preview without relayout');
+    event('pointercancel',100,140);
+    assert(!first.hasAttribute('transform') && pan.value==='0' && !captured,'cancel rollback');
+
+    event('pointerdown',130,130,pin);
+    event('pointermove',112,119);
+    tick();
+    event('pointermove',98,116);
+    event('pointerup',95,115);
+    const settled = pan.value;
+    assert(!pending && layer()!==first && status()!==previous,'release commits and cancels preview');
+    assert(document.getElementById('level').textContent==='100%','drag must not activate a pin');
+    const finalStatus = status();
+    home();
+    event('pointerdown',130,130);
+    event('pointerup',95,115);
+    assert(pan.value===settled && status()===finalStatus,'same result regardless of event count');
+
+    home();
+    event('pointerdown',100,100);
+    event('pointermove',2000,100);
+    tick();
+    const edge = Number(pan.value);
+    event('pointermove',1990,100);
+    tick();
+    assert(Number(pan.value)<edge,'no dead zone after overshooting the edge');
+    event('lostpointercapture',1990,100);
+    assert(pan.value==='0' && !pending,'lost capture rollback');
+    event('pointerdown',140,140,plot.querySelector('.pin'));
+    event('pointerup',140,140);
+    assert(document.getElementById('level').textContent==='400%','pin tap still locates');
+  } finally {
+    window.requestAnimationFrame = normalRAF;
+    window.cancelAnimationFrame = normalCancel;
+    delete plot.setPointerCapture;
+    delete plot.hasPointerCapture;
+    delete plot.releasePointerCapture;
+    home();
+  }
+}
