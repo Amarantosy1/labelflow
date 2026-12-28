@@ -2,21 +2,34 @@
 
 [![CI](https://github.com/Amarantosy1/labelflow/actions/workflows/stable_check.yml/badge.svg)](https://github.com/Amarantosy1/labelflow/actions/workflows/stable_check.yml) [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-[Mooncakes 0.2.0](https://mooncakes.io/docs/Amarantosy1/labelflow@0.2.0) · [下载离线演示](https://github.com/Amarantosy1/labelflow/releases/download/v0.2.0/LabelFlow.html) · [复现与核验](docs/verification.md)
+**[打开在线地图演示](https://amarantosy1.github.io/labelflow/)** · [Mooncakes 0.2.0](https://mooncakes.io/docs/Amarantosy1/labelflow@0.2.0) · [旧版离线演示 0.2.0](https://github.com/Amarantosy1/labelflow/releases/download/v0.2.0/LabelFlow.html) · [复现与核验](docs/verification.md)
 
 **Deterministic point-label placement for MoonBit.** Supply coordinates, priorities and measured label sizes. Get collision-free boxes, anchor directions and a reason for every omitted label. The portable core and SVG renderer use only the MoonBit standard library.
 
-LabelFlow 帮散点图、地图和工程图安排文字位置。下面的两张图使用同一组点、相同文字尺寸与禁放区。左图只尝试右侧，右图允许八个方向并对被挡住的标签做局部调整。空心圆表示点仍在，但放不下标签。
+LabelFlow 帮地图、散点图和工程图选择标签位置。以真实的日本城市点为例，同一桌面视口内有 52 个点。固定右侧只放下 32 个地名，默认策略放下 48 个。空心圆代表放不下文字的点。
 
-![同一组港区地标，可见标签由 13 个增加至 22 个](examples/harbor.svg)
+[![日本城市标注，默认策略显示 48 个地名](docs/japan.png)](https://amarantosy1.github.io/labelflow/)
 
 ## 先试一下
 
-下载上方的 `LabelFlow.html`，用现代浏览器打开。演示文件内含由 MoonBit 编译的布局引擎和三个自制场景。也可以在仓库根目录运行 `python3 scripts/playground.py`，打开生成的 `_build/LabelFlow.html`。从源码生成需要 MoonBit 和 Python 3.9+。
+打开[交互演示](https://amarantosy1.github.io/labelflow/)。浏览器在本地运行 MoonBit 编译的布局和投影引擎，地图数据与程序打包在一起，不请求外部瓦片。也可以在仓库根目录运行 `python3 scripts/playground.py`，离线打开生成的 `_build/LabelFlow.html`。生成文件需要 MoonBit 和 Python 3.9+。地图功能在主分支和 Pages 上提供，0.2.0 发行包只包含此前的三个场景。
 
-1. 选港区地图，保持默认策略和「尽量沿用上一帧方向」，点击「回放 33 帧」。港区向左平移 80 像素再返回，图例固定。连续两帧都可见的 702 对标签中，独立布局换向 18 次，沿用历史方向时换向 9 次。
-2. 选散点图，在八方向贪心和局部换位间切换。左上角由只显示 R17 变为同时显示 R17 和 R18。
-3. 选电路板，查看禁放区和隐藏原因。点击「导出 JSON」，可将这次的可见方向交给命令行继续使用。
+1. 在「日本城市」切换三种策略。点击「隐藏原因」下的大津，地图会定位并放大到 4 倍。也可以从列表中选择东京，拖动或用方向键平移，用加减按钮调整缩放。窄屏采用独立视口，可见数量会变化。
+2. 选「模拟港区」，保持默认策略和「尽量沿用上一帧方向」，点击「回放 33 帧」。港区向左平移 80 像素再返回，图例固定。连续两帧都可见的 702 对标签中，独立布局换向 18 次，沿用历史方向时换向 9 次。
+3. 选散点图，在八方向贪心和局部换位间切换。左上角由只显示 R17 变为同时显示 R17 和 R18。
+4. 选电路板，查看禁放区和隐藏原因。点击「导出 JSON」，可将这次的可见方向交给命令行继续使用。
+
+## 从经纬度到标签
+
+[区域数据](examples/geo/README.md)包含 Natural Earth 收录的 69 个日本城市点及周边陆地与湖泊。独立的 [geo 包](geo/pkg.generated.mbti)通过 `@geo.project(longitude, latitude)` 将经纬度转换为归一化 Web Mercator 坐标。演示在缩放时保持文字尺寸不变，裁掉视口外的点，以 Natural Earth 的稳定 ID 关联历史方向。只展示城市名，陆地和湖泊作为背景。地图经过概化，不能用于导航。
+
+以下命令可复核初始桌面视口的布局。使用 [预投影输入](examples/japan.json) 即可复现，无需下载原始数据。
+
+```sh
+moon run cmd/labelflow -- examples/japan.json --strategy right
+moon run cmd/labelflow -- examples/japan.json --strategy greedy
+moon run cmd/labelflow -- examples/japan.json
+```
 
 ## 大规模标注
 
@@ -44,8 +57,9 @@ moon run cmd/labelflow -- examples/board.json --strategy greedy --svg > board.sv
 moon run cmd/labelflow -- - --strategy right < examples/scatter.json
 ```
 
-| 自制样例 | 点数 | 仅右侧 right | 八方向 greedy | 默认 repair |
+| 场景 | 点数 | 仅右侧 right | 八方向 greedy | 默认 repair |
 |---|---:|---:|---:|---:|
+| [日本城市，桌面初始视口](examples/japan.json) | 52 | 32 | 47 | 48 |
 | [港区地标](examples/harbor.json) · [对照图](examples/harbor.svg) | 25 | 13 | 22 | 22 |
 | [散点标注](examples/scatter.json) · [对照图](examples/scatter.svg) | 18 | 4 | 15 | 16 |
 | [电路板说明](examples/board.json) · [对照图](examples/board.svg) | 7 | 4 | 6 | 6 |
@@ -78,7 +92,7 @@ python3 -c 'import json; s=json.load(open("examples/harbor.json")); s["points"]=
 - 每个点有唯一的 `id` 和单行 `text`。调用方提供含留白的文字框 `w`、`h`。优先级越大越先布局，同级按输入顺序排列。允许重合点。所有点都保留 10×10 像素保护区。
 - `placed` 中的每一项给出 `id`、罗盘方向 `anchor` 和矩形 `rect`。`hidden` 列出未显示的 ID 与原因。两组各自保留输入顺序。`visible` 统计可见数，`total` 统计输入总数。
 - `outside` 表示候选全部越界，`obstacle` 表示全部被禁放区挡住，`marker` 表示全部会覆盖数据点。`mixed` 表示多种静态限制共同排除了全部候选。`conflict` 表示剩余位置均与已有标签冲突。
-- 文字框可以接触边界，不能有正面积重叠。SVG 是几何结果的预览，会按输入宽度拉伸文字。正式绘图时建议在目标字体与缩放级别下测量文字再调用布局。算法不处理旋转标签、字体解析、地理投影或引线交叉。
+- 文字框可以接触边界，不能有正面积重叠。SVG 是几何结果的预览，会按输入宽度拉伸文字。正式绘图时建议在目标字体与缩放级别下测量文字再调用布局。布局核心不处理旋转标签、字体解析或引线交叉。地理投影由独立的 geo 包完成。
 
 ## 作为库调用
 
@@ -125,4 +139,4 @@ test "keep a direction after moving the point" {
 
 ## 来源与许可
 
-核心算法和三组样例为本仓库原创，按 [Apache-2.0](LICENSE) 开源。项目骨架由官方 `moon new` 生成。产品调研参考了 [ggrepel](https://github.com/slowkow/ggrepel)（GPL-3.0）的散点标注场景与 [MapLibre Style Spec](https://github.com/maplibre/maplibre-style-spec)（[仓库许可说明](https://github.com/maplibre/maplibre-style-spec/blob/main/LICENSE.txt)）的多锚点概念，未复制其代码、图片或数据。AI 辅助用于方案讨论、代码实现、测试和文档。可通过提交历史和独立核验脚本检查各阶段成果。
+日本城市和地理轮廓取自 [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) 的公有领域数据，详见[数据与重建方法](examples/geo/README.md)。核心算法、模拟港区、散点图及电路板场景为本仓库原创，按 [Apache-2.0](LICENSE) 开源。项目骨架由官方 `moon new` 生成。产品调研参考了 [ggrepel](https://github.com/slowkow/ggrepel)（GPL-3.0）的散点标注场景与 [MapLibre Style Spec](https://github.com/maplibre/maplibre-style-spec)（[仓库许可说明](https://github.com/maplibre/maplibre-style-spec/blob/main/LICENSE.txt)）的多锚点概念，未复制其代码、图片或数据。AI 辅助用于方案讨论、代码实现、测试和文档。可通过提交历史和独立核验脚本检查各阶段成果。

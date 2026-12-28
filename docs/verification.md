@@ -12,26 +12,35 @@ moon test --target js --deny-warn
 moon test --target wasm --deny-warn
 moon test --target wasm-gc --deny-warn
 moon info && git diff --exit-code -- '*.mbti'
+python3 scripts/geodata.py
+python3 scripts/map_scene.py --check
 python3 scripts/verify.py
 python3 scripts/consumer.py
 python3 scripts/replay.py
 python3 scripts/playground.py
 node web/check.mjs
+node web/check-map.mjs
 python3 scripts/browser.py
 ```
 
-- Native 有两项额外的命令行参数测试。JS、Wasm GC 和 Wasm 测试可移植的库与 SVG 包。
+- Native 有三项额外的命令行参数测试。JS、Wasm GC 和 Wasm 测试可移植的库与 SVG 包。
 - [场景回归](../verify_wbtest.mbt)在 64 个密集场景上复跑三种策略。检查同输入、同顺序产生相同结果，且局部移动不丢失已显示的点。另有篡改输出的反例。
-- [像素核验](../scripts/verify.py)独立调用编译后的程序，把每个矩形展开成整数像素集合，逐个检查范围与交集。检查三组样例、三种策略、输出 SVG 快照、标准输入和非零失败状态。另对 512 点聚簇样例检查三种策略的像素掩码，覆盖空间索引和局部移动。运行库没有这个开销。
+- [像素核验](../scripts/verify.py)独立调用编译后的程序，把每个矩形展开成整数像素集合，逐个检查范围与交集。检查四组样例、三种策略、输出 SVG 快照、标准输入和非零失败状态。另对 512 点聚簇样例检查三种策略的像素掩码，覆盖空间索引和局部移动。运行库没有这个开销。
 - [空间索引对照](performance.md)在同一输入上比较新旧程序的完整输出。白盒测试还对比候选排除计数、换位结果与扫描路径，并检查重复命中、超大框和核验报错顺序。
 - [下游接入](../scripts/consumer.py)用 moon package 生成源码包，在临时目录解压，再把 README 的导入和测试放进另一个模块，在新工作区的四个后端运行。发布后可执行联网检查 `python3 scripts/consumer.py --registry`，在空缓存中安装 moon.mod 指定的版本并运行相同测试。
 - [小场景最优解](../optimality_wbtest.mbt)对 120 组六点同优先级输入，在相同的静态候选集上枚举可行位置与跳过分支。当前已选数加剩余点数若不能超过已知最好结果，便提前返回。固定右侧累计 197 个，八方向贪心 446 个，局部调整 473 个，最多能放 492 个。默认策略有 101 组达到最优。此对照不衡量文本美观程度、用户偏好或真实地图的平均效果。
+
+## 地图与部署
+
+- [数据核验](../scripts/geodata.py)离线检查稳定 ID、东京控制点、裁剪和闭环。可选的联网源文件复核见[数据说明](../examples/geo/README.md)。
+- [Python 对照](../scripts/map_scene.py)独立计算初始桌面投影。[地图测试](../web/check-map.mjs)逐点比较浏览器输入与对照，核验相机边界、城市定位和连续缩放。默认视口含 52 个城市，固定右侧、贪心、局部换位的可见数分别为 32、47、48。这组数值不代表所有视口。
+- [工作流](../.github/workflows/stable_check.yml)在主分支推送并通过上述检查后，将通过浏览器测试的单个 HTML 作为 index.html 部署到 [GitHub Pages](https://amarantosy1.github.io/labelflow/)。拉取请求只运行检查。页面不需要地图密钥、后端服务或远程字体。
 
 ## 连续帧与浏览器
 
 [平移测试](../scripts/replay.py)用 5 像素步长向左移 80 像素再返回，共 33 帧。每一步都用独立像素掩码检查历史布局，并确认当前帧独立布局可见的 ID 仍然全部可见。按各自轨迹的相邻帧可见 ID 交集计数。港区样例中独立布局换向 18/702，历史布局换向 9/702。该数字衡量换向，不包含平移产生的绝对位移。
 
-[JS 接口测试](../web/check.mjs)对比三个场景各三种策略的完整 Native 与 JS 结果，并检查错误输入和方向恢复。[浏览器测试](../scripts/browser.py)在临时浏览器配置中打开离线文件，核对窄屏布局、切换场景、切换策略及回放结果。演示生成器从本机工具链读取核心库许可和 NOTICE 并随 HTML 分发。
+[JS 接口测试](../web/check.mjs)对比四个场景各三种策略的完整 Native 与 JS 结果，并检查错误输入和方向恢复。[浏览器测试](../scripts/browser.py)在临时浏览器配置中打开离线文件，核对窄屏布局、切换场景、切换策略及回放结果。演示生成器从本机工具链读取核心库许可和 NOTICE 并随 HTML 分发。
 
 ## 亲手改一处输入
 
