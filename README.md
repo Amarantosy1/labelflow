@@ -31,6 +31,19 @@ moon run cmd/labelflow -- examples/japan.json --strategy greedy
 moon run cmd/labelflow -- examples/japan.json
 ```
 
+### 导入自己的 GeoJSON
+
+在主分支根目录运行下面的命令。[虚构站点样例](examples/stations.geojson)包含 20 个点，默认布局可见 18 个。
+
+```sh
+moon run cmd/labelflow -- examples/stations.geojson --geojson > stations.json
+moon run cmd/labelflow -- - --geojson --label name --compare < examples/stations.geojson > stations.svg
+```
+
+支持单个 Feature 或非空 FeatureCollection，几何类型限 Point。坐标按 WGS84 的经度、纬度排列，可选的第三个高度值会被忽略。默认读取 `properties.name` 的单行文本，可用 `--label` 换字段。`properties.priority` 是可选的 32 位整数，默认 0，数值越大越优先。ID 依次取顶层 Feature 的 `id`、`properties.id`、从 1 开始的 `point-序号`。跨帧输入请提供稳定且唯一的字符串或安全整数 ID。重复 ID 或非法点会让整次导入失败，错误中的数组下标从 0 开始。
+
+`@geo.parse_geojson` 默认最多读取 100000 个点。`@geo.fit_points` 用 Web Mercator 等比取景，自动处理跨日期变更线的点集，返回默认 760 × 480 的 `scene` 和保留小数的像素位置 `positions`。标签宽度按字符估算。CLI 每次根据整份数据重新取景，需要固定视口时可直接使用下方的像素场景格式。
+
 ## 大规模标注
 
 当前源码已加入稀疏网格索引，API 和输入格式保持兼容。5,000 点的均匀分布样例中，默认策略仍放下 3,188 个标签，本机 Native 命令行耗时中位数从 v0.1.0 的 628 毫秒降至 28 毫秒。该结果包含输入、核验和输出，取决于机器和点的分布。[完整数据与复现步骤](docs/performance.md)
@@ -73,7 +86,7 @@ moon run cmd/labelflow -- examples/harbor.json > frame1.json
 python3 -c 'import json; s=json.load(open("examples/harbor.json")); s["points"]=[dict(p,x=p["x"]-20) for p in s["points"]]; print(json.dumps(s))' | moon run cmd/labelflow -- - --previous frame1.json --svg > frame2.svg
 ```
 
-省略 `--svg` 就能获得可继续传入下一帧的 JSON。完整语法为 `FILE|- [--strategy right|greedy|repair] [--previous REPORT.json] [--svg]`。另有独立的 `FILE|- --compare` 用于静态对比。历史报告只读取 `placed` 中的 `id` 和 `anchor`，忽略旧坐标。新增或离开视口的点无需保留历史。固定右侧策略始终只尝试右侧。
+省略 `--svg` 就能获得可继续传入下一帧的 JSON。完整语法为 `FILE|- [--geojson [--label FIELD]] [--strategy right|greedy|repair] [--previous REPORT.json] [--svg]`。另有独立的 `FILE|- [--geojson [--label FIELD]] --compare` 用于静态对比。历史报告只读取 `placed` 中的 `id` 和 `anchor`，忽略旧坐标。新增或离开视口的点无需保留历史。固定右侧策略始终只尝试右侧。
 
 ## 输入与输出
 

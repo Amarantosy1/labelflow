@@ -30,3 +30,23 @@ test "previous report works with stdin and SVG but never consumes stdin twice" {
     is None,
   )
 }
+
+///|
+test "GeoJSON field selection composes with existing output flags" {
+  let opts = options(["-", "--geojson", "--label", "station", "--compare"])
+  assert_true(opts.geo_label == Some("station") && opts.compare)
+  let svg = options(["-", "--geojson", "--previous", "before.json", "--svg"])
+  assert_true(
+    svg.geo_label == Some("name") &&
+    svg.svg &&
+    svg.previous == Some("before.json"),
+  )
+  for
+    args in [
+      ["-", "--label", "field"],
+      ["-", "--geojson", "--label"],
+      ["-", "--geojson", "--label", "--svg"],
+    ] {
+    assert_true((Some(options(args[:])) catch { _ => None }) is None)
+  }
+}

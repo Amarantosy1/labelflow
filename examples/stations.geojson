@@ -1,0 +1,25 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {"type":"Feature","id":"S01","properties":{"name":"西堤","priority":3},"geometry":{"type":"Point","coordinates":[119.92,29.978]}},
+    {"type":"Feature","id":"S02","properties":{"name":"青石巷","priority":3},"geometry":{"type":"Point","coordinates":[119.938,30.015]}},
+    {"type":"Feature","id":"S03","properties":{"name":"河滨公园","priority":5},"geometry":{"type":"Point","coordinates":[119.946,30.018]}},
+    {"type":"Feature","id":"S04","properties":{"name":"新桥","priority":4},"geometry":{"type":"Point","coordinates":[119.96,30.029]}},
+    {"type":"Feature","id":"S05","properties":{"name":"北山","priority":3},"geometry":{"type":"Point","coordinates":[119.98,30.036]}},
+    {"type":"Feature","id":"S06","properties":{"name":"剧院","priority":2},"geometry":{"type":"Point","coordinates":[119.978,30.006]}},
+    {"type":"Feature","id":"S07","properties":{"name":"市图书馆","priority":4},"geometry":{"type":"Point","coordinates":[119.987,30.004]}},
+    {"type":"Feature","id":"S08","properties":{"name":"老城广场","priority":9},"geometry":{"type":"Point","coordinates":[119.997,30.001]}},
+    {"type":"Feature","id":"S09","properties":{"name":"钟楼","priority":6},"geometry":{"type":"Point","coordinates":[120.0,30.0]}},
+    {"type":"Feature","id":"S10","properties":{"name":"中央车站","priority":10},"geometry":{"type":"Point","coordinates":[120.001,29.999]}},
+    {"type":"Feature","id":"S11","properties":{"name":"客运中心","priority":8},"geometry":{"type":"Point","coordinates":[120.003,29.998]}},
+    {"type":"Feature","id":"S12","properties":{"name":"东门","priority":6},"geometry":{"type":"Point","coordinates":[120.005,30.002]}},
+    {"type":"Feature","id":"S13","properties":{"name":"博物馆","priority":5},"geometry":{"type":"Point","coordinates":[120.015,30.004]}},
+    {"type":"Feature","id":"S14","properties":{"name":"南码头","priority":6},"geometry":{"type":"Point","coordinates":[119.981,29.971]}},
+    {"type":"Feature","id":"S15","properties":{"name":"渡口","priority":3},"geometry":{"type":"Point","coordinates":[119.984,29.97]}},
+    {"type":"Feature","id":"S16","properties":{"name":"海事馆","priority":4},"geometry":{"type":"Point","coordinates":[120.02,29.974]}},
+    {"type":"Feature","id":"S17","properties":{"name":"花园路","priority":4},"geometry":{"type":"Point","coordinates":[120.036,30.018]}},
+    {"type":"Feature","id":"S18","properties":{"name":"东湖","priority":6},"geometry":{"type":"Point","coordinates":[120.051,30.011]}},
+    {"type":"Feature","id":"S19","properties":{"name":"水岸街","priority":4},"geometry":{"type":"Point","coordinates":[120.058,29.989]}},
+    {"type":"Feature","id":"S20","properties":{"name":"科技园","priority":5},"geometry":{"type":"Point","coordinates":[120.08,30.027]}}
+  ]
+}

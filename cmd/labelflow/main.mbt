@@ -1,9 +1,10 @@
 ///|
-let usage = "Usage: labelflow FILE|- [--strategy right|greedy|repair] [--previous REPORT.json] [--svg] | labelflow FILE|- --compare"
+let usage = "Usage: labelflow FILE|- [--geojson [--label FIELD]] [--strategy right|greedy|repair] [--previous REPORT.json] [--svg] | labelflow FILE|- [--geojson [--label FIELD]] --compare"
 
 ///|
 priv struct Options {
   file : String
+  geo_label : String?
   svg : Bool
   previous : String?
   compare : Bool
@@ -13,9 +14,16 @@ priv struct Options {
 ///|
 fn options(args : ArrayView[String]) -> Options raise {
   guard args is [file, .. flags] else { fail(usage) }
+  let (geo_label, flags) = match flags {
+    ["--geojson", "--label", label, .. rest] if !label.trim().is_empty() &&
+      !label.has_prefix("--") => (Some(label), rest)
+    ["--geojson", .. rest] => (Some("name"), rest)
+    _ => (None, flags)
+  }
   if flags is ["--compare"] {
     return {
       file,
+      geo_label,
       previous: None,
       svg: false,
       compare: true,
@@ -36,7 +44,7 @@ fn options(args : ArrayView[String]) -> Options raise {
     ["--strategy", "greedy"] => Greedy
     _ => fail(usage)
   }
-  { file, strategy, svg, previous, compare: false, }
+  { file, geo_label, strategy, svg, previous, compare: false, }
 }
 
 ///|
@@ -53,7 +61,10 @@ async fn run(args : ArrayView[String]) -> Unit {
       e => fail("cannot read \{opts.file}: \{e}")
     }
   }
-  let scene = @flow.Scene::parse(data[:])
+  let scene = match opts.geo_label {
+    None => @flow.Scene::parse(data[:])
+    Some(label) => @geo.fit_points(@geo.parse_geojson(data[:], label~)).scene
+  }
   if opts.compare {
     println(@svg.compare(scene))
     return
@@ -87,7 +98,7 @@ async fn run(args : ArrayView[String]) -> Unit {
 ///|
 async fn main {
   run(@env.args()[1:]) catch {
-    @flow.InvalidScene(message) => {
+    @geo.InvalidGeoJSON(message) | @flow.InvalidScene(message) => {
       @stdio.stderr.text.write_string("labelflow: \{message}\n")
       @env.exit(1)
     }

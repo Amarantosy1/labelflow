@@ -69,6 +69,17 @@ def run():
     for strategy, count in zip(("right", "greedy", "repair"), (32, 47, 48)):
         audit(geo, json.loads(cli(EXAMPLES / "japan.json", "--strategy", strategy)), count)
     print("japan right / greedy / repair 32 47 48")
+    stations = EXAMPLES / "stations.geojson"
+    report = json.loads(cli(stations, "--geojson"))
+    assert report["total"] == 20 and report["visible"] == 18
+    custom = stations.read_bytes().replace(b'"name":', b'"station":')
+    assert json.loads(cli("-", "--geojson", "--label", "station", stdin=custom)) == report
+    cli("-", "--geojson", stdin=custom, error="features[0].properties.name")
+    cli("-", "--geojson", stdin=custom.replace(b'"Point"', b'"Polygon"'), error="expected Point")
+    for flag, circles in [("--svg", 20), ("--compare", 42)]:
+        image = ElementTree.fromstring(cli(stations, "--geojson", flag))
+        assert len(image.findall(".//{*}circle")) == circles
+    print("GeoJSON stations: 18/20 visible, field mapping, SVG and rejection passed")
     # Exercise the grid above its cutoff with an independent pixel oracle.
     # Counts were captured from the v0.1.0 scan implementation.
     dense = benchmark_scene("clusters", 512)
