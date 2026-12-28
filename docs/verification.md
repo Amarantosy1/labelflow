@@ -23,7 +23,7 @@ node web/check-map.mjs
 python3 scripts/browser.py
 ```
 
-- Native 有三项额外的命令行参数测试。JS、Wasm GC 和 Wasm 测试可移植的库与 SVG 包。
+- Native 有四项额外的命令行参数测试。JS、Wasm GC 和 Wasm 测试可移植的库与 SVG 包。
 - [场景回归](../verify_wbtest.mbt)在 64 个密集场景上复跑三种策略。检查同输入、同顺序产生相同结果，且局部移动不丢失已显示的点。另有篡改输出的反例。
 - [像素核验](../scripts/verify.py)独立调用编译后的程序，把每个矩形展开成整数像素集合，逐个检查范围与交集。检查四组样例、三种策略、输出 SVG 快照、标准输入和非零失败状态。另对 512 点聚簇样例检查三种策略的像素掩码，覆盖空间索引和局部移动。运行库没有这个开销。
 - [空间索引对照](performance.md)在同一输入上比较新旧程序的完整输出。白盒测试还对比候选排除计数、换位结果与扫描路径，并检查重复命中、超大框和核验报错顺序。
@@ -57,6 +57,12 @@ moon run cmd/labelflow -- examples/scatter.json --compare > scatter-review.svg
 ```sh
 echo '{"width":80,"height":60,"obstacles":[],"points":[{"id":"a","text":"A","x":8,"y":8,"w":12,"h":10,"priority":1},{"id":"a","text":"B","x":9,"y":9,"w":12,"h":10,"priority":1}]}' | moon run cmd/labelflow -- -
 ```
+
+## 核验 GeoJSON 导入
+
+1. 在桌面打开「导入 GeoJSON」，选择 [stations.geojson](../examples/stations.geojson) 或点「填入站点示例」。保留字段 `name`，导入后应显示 20 个点。固定右侧显示 12 个标签，默认策略显示 18 个。
+2. 放大并平移，重新打开导入框，把字段改为 `station`。应看到 `features[0].properties.station`，取消后视图保持原样。切换到日本城市，确认地理背景恢复。再回到「我的数据」，确认站点仍可用。
+3. [地图测试](../web/check-map.mjs)比对初始桌面场景的三种策略与 CLI 完整报告。[浏览器测试](../scripts/browser.py)在窄屏验证导入、拖动、错误恢复、自定义字段、文本转义和西经南纬显示。
 
 ## 手动检查地图拖动
 

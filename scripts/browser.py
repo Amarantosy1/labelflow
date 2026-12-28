@@ -37,6 +37,33 @@ window.addEventListener('load', () => {
   check(get('list').querySelector('button'));
   get('list').querySelector('button').click();
   check(get('level').textContent === '400%');
+  get('import').click();
+  check(get('importer').open);
+  get('example').click();
+  get('apply').click();
+  check(!get('importer').open && !get('custom').hidden);
+  check(get('total').textContent === '/ 20' && get('credit').hidden);
+  check(get('jump').options.length === 21 && get('plot').textContent.includes('中央车站'));
+  check(document.documentElement.scrollWidth <= innerWidth);
+  check(get('custom').getBoundingClientRect().right <= innerWidth);
+  checkPan();
+  get('import').click();
+  get('field').value = 'station';
+  get('apply').click();
+  check(get('problem').textContent.includes('features[0].properties.station'));
+  check(get('importer').open && get('total').textContent === '/ 20');
+  get('source').value = JSON.stringify({type:'Feature',properties:{station:'<b>A</b>'},
+    geometry:{type:'Point',coordinates:[-73,-12]}});
+  get('apply').click();
+  check(!get('importer').open && get('total').textContent === '/ 1');
+  check(get('plot').textContent.includes('<b>A</b>') && !get('plot').querySelector('b'));
+  get('jump').selectedIndex = 1;
+  get('jump').dispatchEvent(new Event('change'));
+  check(get('loc').textContent === '12.000°S  73.000°W');
+  select('japan');
+  check(get('jump').options.length === 70 && !get('credit').hidden);
+  select('custom');
+  check(get('jump').options.length === 2 && get('level').textContent === '100%');
   select('harbor');
   check(get('tools').hidden && get('visible').textContent === '22');
   select('board');
@@ -76,4 +103,4 @@ with tempfile.TemporaryDirectory() as tmp:
         failure = proc.stdout.split(b'data-failure="',1)
         detail = failure[1].split(b'"',1)[0] if len(failure)>1 else proc.stderr[-700:]
         raise RuntimeError("HTML smoke test failed. " + detail.decode(errors="replace"))
-    print("Chrome: responsive viewport, drag gestures, scenes, strategy switch and 33-frame replay passed")
+    print("Chrome: responsive viewport, drag gestures, GeoJSON, scenes, strategy switch and 33-frame replay passed")

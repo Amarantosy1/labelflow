@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
-import { camera, mapScene, prepareMap } from './map.mjs';
+import { camera, mapScene, prepareMap, prepareImported } from './map.mjs';
 
 const js = readFileSync('_build/js/release/build/web/web.js');
-const { project_geo, place } = await import('data:text/javascript;base64,' + js.toString('base64'));
+const { project_geo, place, import_geojson } = await import('data:text/javascript;base64,' + js.toString('base64'));
 const data = JSON.parse(readFileSync('examples/geo/japan.json'));
 const map = prepareMap(data,project_geo);
 assert.match(JSON.parse(project_geo('[[0,95]]')).error,/invalid/);
@@ -55,3 +56,23 @@ for (const [w,h] of [[760,480],[400,390]]) {
   }
 }
 console.log('Rigid map translations passed at desktop and mobile scales');
+
+const path = 'examples/stations.geojson';
+const sample = readFileSync(path, 'utf8');
+const imported = JSON.parse(import_geojson(sample,'name'));
+const local = prepareImported(imported);
+const desktop = mapScene(local,camera(local,760,480,1,0,0));
+assert.deepEqual(desktop,imported.scene);
+assert.equal(mapScene(local,camera(local,400,390,1,0,0)).points.length,20);
+for (const mode of ['right','greedy','repair']) {
+  const native = execFileSync('_build/native/release/build/cmd/labelflow/labelflow.exe',
+    [path,'--geojson','--strategy',mode]);
+  assert.deepEqual(JSON.parse(place(JSON.stringify(desktop),mode,'')),JSON.parse(native));
+}
+const row = JSON.parse(sample).features[0];
+row.properties = {station:'<地铁> & "A"'};
+assert.equal(JSON.parse(import_geojson(JSON.stringify(row),'station')).locations[0].name,row.properties.station);
+assert.match(JSON.parse(import_geojson(sample,'station')).error,/features\[0\].properties.station/);
+const tooMany = {type:'FeatureCollection',features:Array(1001).fill(row)};
+assert.match(JSON.parse(import_geojson(JSON.stringify(tooMany),'station')).error,/1000/);
+console.log('GeoJSON: all three Native reports match desktop, field and size checks passed');

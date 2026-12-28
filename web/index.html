@@ -81,14 +81,53 @@ a{color:var(--jade)}
   nav{padding:8px}
   nav button{font-size:13px;white-space:nowrap}
 }
+.actions{display:flex;gap:8px}
+#import{color:var(--jade)}
+dialog{width:min(540px,94%);padding:22px;border:1px solid var(--line);border-radius:16px;color:var(--ink);box-shadow:0 18px 60px #12282222}
+dialog::backdrop{background:#12282266}
+dialog h2{font-size:20px}
+dialog p{margin:8px 0 14px}
+dialog input,textarea{display:block;width:100%;min-width:0;font:14px var(--mono);border:1px solid var(--line);padding:10px;border-radius:8px;color:inherit;background:#fafcfb}
+dialog input[type=text],textarea{cursor:text}
+textarea{resize:vertical;height:clamp(90px,22vh,190px);white-space:pre}
+dialog .row{margin-top:10px}
+#example{border:none;color:var(--jade);font-size:14px;padding:0 4px}
+#apply{background:var(--jade);color:white}
+#problem{color:#993318;overflow-wrap:anywhere}
+li button{overflow-wrap:anywhere;text-align:left;min-width:0}
+li span{flex:none}
+nav div{flex-wrap:wrap}
+@media(max-width:520px){
+  header>div,header .row,.actions{gap:6px}
+  header svg{display:none}
+  strong{font-size:20px}
+  #import,#download{padding:0 8px;font-size:13px}
+  nav div{gap:0}
+  nav button{padding:0 2px}
+  dialog{padding:16px}
+}
 </style>
 <header><div>
 <div class="row"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" fill="#16765f" rx="10"/><path d="M8 25L17 12H28M16 24H27" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/><circle cx="9" cy="24" r="4" fill="white"/></svg><strong>LabelFlow</strong><small>标注实验室</small></div>
-<button id="download"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20"><path d="M10 2v11m-5-5 5 5 5-5M3 13v4h14v-4"/></svg>导出 JSON</button>
+<div class="actions"><button id="import" aria-haspopup="dialog">导入 GeoJSON</button><button id="download"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20"><path d="M10 2v11m-5-5 5 5 5-5M3 13v4h14v-4"/></svg>导出 JSON</button></div>
 </div></header>
+<dialog id="importer" aria-labelledby="importTitle">
+<form id="importForm" autocomplete="off">
+<h2 id="importTitle">导入 GeoJSON</h2>
+<p class="hint">选择文件或粘贴内容，数据仅在本页处理。支持 WGS84 经纬度的 Point，最多 1,000 个点、2 MiB。</p>
+<label for="file">本地文件</label>
+<input id="file" type="file" accept=".geojson,.json,application/geo+json,application/json">
+<div class="row"><label for="source">GeoJSON 内容</label><button type="button" id="example">填入站点示例</button></div>
+<textarea id="source" spellcheck="false" placeholder='{"type":"FeatureCollection","features":[…]}'></textarea>
+<label for="field">标签字段 <small>读取 properties 中的名称</small></label>
+<input id="field" type="text" value="name" required>
+<p id="problem" role="alert"></p>
+<div class="row"><button type="button" id="cancel">取消</button><button id="apply" type="submit">导入并布局</button></div>
+</form>
+</dialog>
 <main>
 <section>
-<nav aria-label="场景"><div><button data-scene="japan" aria-pressed="true">日本城市</button><button data-scene="harbor" aria-pressed="false">模拟港区</button><button data-scene="scatter">散点图</button><button data-scene="board">电路板</button></div><small id="size"></small></nav>
+<nav aria-label="场景"><div><button data-scene="japan" aria-pressed="true">日本城市</button><button data-scene="harbor" aria-pressed="false">模拟港区</button><button data-scene="scatter">散点图</button><button data-scene="board">电路板</button><button id="custom" data-scene="custom" hidden>我的数据</button></div><small id="size"></small></nav>
 <div id="tools">
 <select id="jump" aria-label="定位城市"><option value="">定位城市</option></select>
 <button id="less" aria-label="缩小地图">−</button><output id="level"></output><button id="more" aria-label="放大地图">＋</button>
@@ -115,9 +154,10 @@ a{color:var(--jade)}
 <footer><span>MoonBit · 本地计算 · 无需联网</span><a href="https://github.com/Amarantosy1/labelflow">源代码 ↗</a></footer>
 <!-- LICENSES -->
 <script type="module">
-import {place,project_geo} from "data:text/javascript;base64,ENGINE";
+import {place,project_geo,import_geojson} from "data:text/javascript;base64,ENGINE";
 const scenes = SCENES;
 const region = REGION_DATA;
+const sample = GEOJSON_SAMPLE;
 /* MAP_MODULE */
 /* WORKBENCH */
 </script>

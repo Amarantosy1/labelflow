@@ -38,3 +38,24 @@ pub fn project_geo(input : String) -> String {
     _ => "{\"error\":\"invalid coordinates\"}"
   }
 }
+
+///|
+/// Import in memory, keeping the same initial scene as the Native CLI.
+#export_name("import_geojson")
+pub fn import_geojson(input : String, label : String) -> String {
+  try {
+    let rows = @geo.parse_geojson(input[:], label~, max_points=1000)
+    let fit = @geo.fit_points(rows)
+    let result : @json.Json = {
+      "scene": @json.to_json(fit.scene),
+      "positions": @json.to_json(fit.positions),
+      "locations": @json.to_json(rows),
+    }
+    result.stringify()
+  } catch {
+    @geo.InvalidGeoJSON(message) => {
+      let err : @json.Json = { "error": message }
+      err.stringify()
+    }
+  }
+}

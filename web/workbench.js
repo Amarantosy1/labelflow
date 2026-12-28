@@ -3,14 +3,21 @@ const plot = $('plot'), pan = $('pan'), mode = $('mode'), remember = $('remember
 const reasons = {outside:'越界', obstacle:'禁放区', marker:'遮挡点位', mixed:'多重限制', conflict:'标签冲突'};
 let key = 'japan', plan, fresh, timer, drag;
 let counts, steps;
-const earth = prepareMap(region,project_geo);
-const cities = new Map(earth.cities.map(c=>[c.id,c]));
+const japan = prepareMap(region,project_geo);
+let earth = japan, cities, imported;
 const mobile = matchMedia('(max-width:767px)');
 let view, mapLayer, zoom = 1, focus = '';
 const help = $('help').textContent;
-const isMap = () => key === 'japan';
-for (const city of earth.cities) {
-  $('jump').add(new Option(city.name + ' · ' + city.en, city.id));
+const isMap = () => key === 'japan' || key === 'custom';
+function setMap(map) {
+  earth = map;
+  cities = new Map(earth.cities.map(c=>[c.id,c]));
+  const title = key === 'custom' ? '定位点位' : '定位城市';
+  $('jump').setAttribute('aria-label',title);
+  $('jump').replaceChildren(new Option(title,''));
+  for (const c of earth.cities) {
+    $('jump').add(new Option(c.en ? c.name+' · '+c.en : c.name, c.id));
+  }
 }
 function setView(x=0, y=0) {
   view = camera(earth, mobile.matches?400:760, mobile.matches?390:480, zoom, x, y);
@@ -39,17 +46,21 @@ $('home').onclick = () => reset();
 mobile.onchange = () => { if (isMap()) reset(); };
 function geography(v) {
   const water = '#d9eeed';
-  svg('rect',{width:v.width,height:v.height,fill:water});
-  const transform = 'translate('+v.tx+' '+v.ty+') scale('+v.scale+')';
+  svg('rect',{width:v.width,height:v.height,fill:key === 'custom' ? 'url(#dots)' : water});
   mapLayer = svg('g',{'class':'map-layer'});
-  const base = svg('g',{transform,'fill-rule':'evenodd',stroke:'#93b9af','stroke-width':1/v.scale},null,mapLayer);
-  svg('path',{d:earth.land,fill:'#fbfaf1'},null,base);
-  svg('path',{d:earth.lakes,fill:water},null,base);
+  if (key === 'japan') {
+    const transform = 'translate('+v.tx+' '+v.ty+') scale('+v.scale+')';
+    const base = svg('g',{transform,'fill-rule':'evenodd',stroke:'#93b9af','stroke-width':1/v.scale},null,mapLayer);
+    svg('path',{d:earth.land,fill:'#fbfaf1'},null,base);
+    svg('path',{d:earth.lakes,fill:water},null,base);
+  }
   $('level').textContent = Math.round(zoom*100)+'%';
   $('less').disabled = zoom<=1;
   $('more').disabled = zoom>=6;
   const c = cities.get(focus);
-  $('loc').textContent = c ? c.coordinates[1].toFixed(3)+'°N  '+c.coordinates[0].toFixed(3)+'°E' : earth.cities.length+' 个城市点';
+  const degree = (n,pos,neg) => Math.abs(n).toFixed(3)+'°'+(n<0?neg:pos);
+  $('loc').textContent = c ? degree(c.coordinates[1],'N','S')+'  '+degree(c.coordinates[0],'E','W')
+    : earth.cities.length+(key === 'custom' ? ' 个点位' : ' 个城市点');
 }
 function svg(tag, attrs, text, parent = plot) {
   const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -111,7 +122,7 @@ function draw(scene, dx) {
     const marker = svg('circle',{cx:p.x,cy:p.y,r:3.4,fill:label?'#16765f':'white',
       stroke:label?'white':'#192926','stroke-width':1.4},null,layer);
     const city = isMap() && cities.get(p.id);
-    const name = city ? p.text+' · '+city.en+' · '+city.coordinates.join(', ') : p.text;
+    const name = city ? p.text+(city.en?' · '+city.en:'')+' · '+city.coordinates.join(', ') : p.text;
     svg('title',{},name+' · '+(label?.anchor || hidden.get(p.id)),marker);
     if (city) {
       marker.classList.add('pin');
@@ -175,9 +186,10 @@ function render(resetHistory = false) {
   $('baseline').textContent = '同一视口固定右侧可显示 ' + run(input,'right').visible + ' 个';
   $('hiddenCount').textContent = plan.hidden.length + ' 个';
   $('list').replaceChildren();
+  const names = new Map(points.map(p => [p.id,p.text]));
   for (const h of plan.hidden) {
     const item = document.createElement('li'), reason = document.createElement('span');
-    const name = points.find(p => p.id === h.id).text;
+    const name = names.get(h.id);
     if (isMap()) {
       const button = document.createElement('button');
       button.textContent = name + ' ↗';
@@ -208,10 +220,13 @@ function reset() {
   focus = '';
   $('jump').value = '';
   setView();
-  $('tools').hidden = $('credit').hidden = !isMap();
+  $('tools').hidden = !isMap();
+  $('credit').hidden = key !== 'japan';
   $('zone').hidden = isMap() || !scenes[key].obstacles.length;
   plot.classList.toggle('map',isMap());
-  $('help').textContent = isMap()
+  $('help').textContent = key === 'custom'
+    ? '本地点位 · 拖动或用方向键平移，选择点位可放大。切换场景会保留数据，刷新页面会清除。'
+    : key === 'japan'
     ? '拖动地图或使用方向键平移。选择城市可定位到 4 倍视图，点击初始视图返回。仅标注数据集收录的日本城市。'
     : help;
   pan.value = 0;
@@ -219,6 +234,7 @@ function reset() {
 }
 for (const button of document.querySelectorAll('[data-scene]')) button.onclick = () => {
   key = button.dataset.scene;
+  if (isMap()) setMap(key === 'custom' ? imported : japan);
   for (const tab of document.querySelectorAll('[data-scene]')) tab.setAttribute('aria-pressed',tab===button);
   reset();
 };
@@ -328,4 +344,67 @@ $('download').onclick = () => {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url),1000);
 };
+
+const dialog = $('importer'), source = $('source'), file = $('file');
+const maxBytes = 2 * 1024 * 1024;
+let reading;
+function cancelRead() {
+  reading?.abort();
+  reading = null;
+  $('apply').disabled = false;
+  source.disabled = false;
+  $('problem').textContent = '';
+}
+$('import').onclick = () => {
+  stop();
+  dialog.showModal();
+};
+$('cancel').onclick = () => dialog.close();
+dialog.onclose = cancelRead;
+$('example').onclick = () => {
+  cancelRead();
+  file.value = '';
+  source.value = sample;
+  $('field').value = 'name';
+};
+source.oninput = () => { file.value = ''; };
+file.onchange = () => {
+  cancelRead();
+  const selected = file.files[0];
+  if (!selected) return;
+  source.value = '';
+  if (selected.size > maxBytes) {
+    $('problem').textContent = '文件超过 2 MiB，请缩小数据范围。';
+    return;
+  }
+  const reader = reading = new FileReader();
+  $('apply').disabled = source.disabled = true;
+  reader.onload = () => {
+    source.value = reader.result;
+    cancelRead();
+  };
+  reader.onerror = () => {
+    cancelRead();
+    $('problem').textContent = '无法读取文件，请重新选择或粘贴内容。';
+  };
+  reader.readAsText(selected);
+};
+$('importForm').onsubmit = event => {
+  event.preventDefault();
+  try {
+    const label = $('field').value.trim();
+    if (!label || !source.value.trim()) throw Error('请提供 GeoJSON 内容和标签字段。');
+    if (new Blob([source.value]).size > maxBytes) throw Error('内容超过 2 MiB，请缩小数据范围。');
+    const data = JSON.parse(import_geojson(source.value,label));
+    if (data.error) throw Error(data.error);
+    imported = prepareImported(data);
+  } catch (err) {
+    $('problem').textContent = '导入失败 · '+err.message;
+    return;
+  }
+  dialog.close();
+  $('custom').hidden = false;
+  $('custom').click();
+};
+setMap(japan);
 reset();

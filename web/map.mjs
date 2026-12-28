@@ -20,6 +20,18 @@ export function prepareMap(data, project) {
   };
 }
 
+// Keep fractional coordinates for subsequent zooms. A surrounding margin
+// allows edge points to move into the center on both viewport sizes.
+export function prepareImported({scene, positions, locations}) {
+  const {width, height, points} = scene;
+  return {
+    cities: locations.map((c,i) => ({
+      ...c, x:positions[i][0]-width/2, y:positions[i][1]-height/2, w:points[i].w,
+    })),
+    nw:[-width,-height*2], se:[width,height*2],
+  };
+}
+
 export function camera(map, width, height, zoom, x, y) {
   const scale = Math.max(zoom * width / 760,
     width / (map.se[0]-map.nw[0]), height / (map.se[1]-map.nw[1]));
@@ -39,7 +51,7 @@ export function mapScene(map, view) {
     const x = Math.round(c.x*scale) + tx;
     const y = Math.round(c.y*scale) + ty;
     if (x<0 || y<0 || x>=width || y>=height) continue;
-    points.push({id:c.id,text:c.name,x,y,w:c.name.length*14+12,h:22,priority:10-c.rank});
+    points.push({id:c.id,text:c.name,x,y,w:c.w ?? c.name.length*14+12,h:22,priority:c.priority ?? 10-c.rank});
   }
   return {width,height,obstacles:[],points};
 }
