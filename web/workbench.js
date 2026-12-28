@@ -2,7 +2,7 @@ const $ = id => document.getElementById(id);
 const plot = $('plot'), pan = $('pan'), mode = $('mode'), remember = $('remember');
 const reasons = {outside:'越界', obstacle:'禁放区', marker:'遮挡点位', mixed:'多重限制', conflict:'标签冲突'};
 let key = 'japan', plan, fresh, timer, drag;
-let counts, steps;
+let counts, steps, protection = 'all';
 const japan = prepareMap(region,project_geo);
 let earth = japan, cities, imported;
 const mobile = matchMedia('(max-width:767px)');
@@ -43,7 +43,15 @@ $('jump').onchange = () => locate($('jump').value);
 $('less').onclick = () => setZoom(zoom/1.5);
 $('more').onclick = () => setZoom(zoom*1.5);
 $('home').onclick = () => reset();
-mobile.onchange = () => { if (isMap()) reset(); };
+function positionProtection() {
+  if (mobile.matches) plot.after($('protection'));
+  else $('baseline').parentElement.after($('protection'));
+}
+positionProtection();
+mobile.onchange = () => {
+  positionProtection();
+  if (isMap()) reset();
+};
 function geography(v,base) {
   const water = '#d7ecf4';
   svg('rect',{width:v.width,height:v.height,fill:water});
@@ -83,7 +91,10 @@ function svg(tag, attrs, text, parent = plot) {
   parent.appendChild(node);
   return node;
 }
-function draw(scene, dx, base) {
+function hiddenReason(h) {
+  return isMap() && h.reason==='obstacle' ? '地物保护区' : reasons[h.reason];
+}
+function draw(scene, dx, base, affected) {
   const {width, height, points, obstacles} = scene;
   plot.setAttribute('viewBox', [0, 0, width, height].join(' '));
   plot.replaceChildren();
@@ -101,7 +112,7 @@ function draw(scene, dx, base) {
     svg('path',{d:'M384 160Q434 170 490 81M390 170Q429 238 490 268',fill:'none',stroke:'#98c6ba','stroke-dasharray':'4 4'}, null, coast);
   }
   if (!isMap()) svg('rect',{width,height,fill:'url(#dots)'});
-  for (const r of obstacles) {
+  for (const r of base ? [] : obstacles) {
     svg('rect',{x:r.x,y:r.y,width:r.w,height:r.h,rx:2,fill:'url(#stripes)',stroke:'#99ada6'});
   }
   const layer = isMap() ? mapLayer : plot;
@@ -117,7 +128,14 @@ function draw(scene, dx, base) {
     }
   }
   const placed = new Map(plan.placed.map(p => [p.id,p]));
-  const hidden = new Map(plan.hidden.map(p => [p.id,reasons[p.reason]]));
+  const hidden = new Map(plan.hidden.map(p => [p.id,hiddenReason(p)]));
+  const target = base && cities.get(focus);
+  $('focusName').hidden = !target;
+  if (target) {
+    const state = placed.has(focus) ? '已标注' : '未标注 · '+hidden.get(focus);
+    $('focusName').textContent = target.name+' · '+state;
+    if (!placed.has(focus)) $('loc').textContent = state+'　'+$('loc').textContent;
+  }
   for (const p of points) {
     const label = placed.get(p.id);
     const selected = isMap() && focus === p.id;
@@ -125,7 +143,10 @@ function draw(scene, dx, base) {
       const {x,y,w,h} = label.rect;
       const endX = Math.max(x,Math.min(x+w,p.x)), endY = Math.max(y,Math.min(y+h,p.y));
       svg('path',{d:'M'+p.x+' '+p.y+'L'+endX+' '+endY,stroke:'#398b77','stroke-width':1},null,layer);
-      svg('rect',{x:x+.5,y:y+.5,width:w-1,height:h-1,rx:4,fill:selected?'#16765f':'white',stroke:selected?'#104a3d':'#c4d6cf','stroke-width':.75},null,layer);
+      const conflict = affected?.has(p.id);
+      svg('rect',{x:x+.5,y:y+.5,width:w-1,height:h-1,rx:4,
+        class:conflict?'over-feature':'label',fill:selected?'#16765f':conflict?'#fff2dd':'white',
+        stroke:conflict?'#c26821':selected?'#104a3d':'#c4d6cf','stroke-width':conflict?1.5:.75},null,layer);
       const labelNode = svg('text',{x:x+w/2,y:y+h/2,'font-size':isMap()?14:key==='harbor'?11:10,'font-weight':550,
         'text-anchor':'middle','dominant-baseline':'central',fill:selected?'white':'#1b3931'},p.text,layer);
       if (labelNode.getComputedTextLength() > w - 5) {
@@ -133,6 +154,7 @@ function draw(scene, dx, base) {
         labelNode.setAttribute('lengthAdjust','spacingAndGlyphs');
       }
     }
+    if (selected) svg('circle',{cx:p.x,cy:p.y,r:7,fill:'none',stroke:'#16765f','stroke-width':2},null,layer);
     const marker = svg('circle',{cx:p.x,cy:p.y,r:3.4,fill:label?'#16765f':'white',
       stroke:label?'white':'#192926','stroke-width':1.4},null,layer);
     const city = isMap() && cities.get(p.id);
@@ -174,6 +196,9 @@ function render(resetHistory = false) {
   const dx = Number(pan.value), src = scenes[key];
   const scene = isMap() ? mapScene(earth,view) : {...src,points:
     src.points.map(p => ({...p,x:p.x+dx})).filter(p => p.x>=0 && p.x<src.width)};
+  const base = isMap() ? baseLayers(atlas,earth,view) : null;
+  const boxes = base ? protectedBoxes(base,view,protect_features,protection!=='water') : [];
+  if (base && protection!=='off') scene.obstacles = boxes;
   const {points} = scene, input = JSON.stringify(scene);
   if (isMap() && focus && !points.some(p=>p.id===focus)) {
     focus = '';
@@ -191,7 +216,18 @@ function render(resetHistory = false) {
   }
   plan = nextPlan;
   fresh = next;
-  draw(scene,dx,isMap() ? baseLayers(atlas,earth,view) : null);
+  const affected = base ? affectedLabels(plan,boxes) : null;
+  if (base) {
+    const off = protection==='off';
+    const baseline = off ? plan : run(JSON.stringify({...scene,obstacles:[]}),mode.value);
+    const before = off ? affected.size : affectedLabels(baseline,boxes).size;
+    $('impact').textContent = '压盖 '+(off?'':before+' → ')+affected.size;
+    $('impact').classList.toggle('warn',affected.size>0);
+    $('impactNote').textContent = off
+      ? '橙框标出进入机场、水系或铁路保护区的标签。'
+      : '保护机场、河湖'+(protection==='all'?'和铁路':'')+'。同视口关闭避让时，独立布局可见 '+baseline.visible+' 个。';
+  }
+  draw(scene,dx,base,affected);
   showOffset(dx);
   $('size').textContent = scene.width + ' × ' + scene.height + ' px';
   $('visible').textContent = plan.visible;
@@ -213,7 +249,7 @@ function render(resetHistory = false) {
     } else {
       item.textContent = name;
     }
-    reason.textContent = reasons[h.reason];
+    reason.textContent = hiddenReason(h);
     item.append(reason);
     $('list').append(item);
   }
@@ -234,7 +270,7 @@ function reset() {
   focus = '';
   $('jump').value = '';
   setView();
-  $('tools').hidden = !isMap();
+  $('tools').hidden = $('protection').hidden = !isMap();
   $('credit').hidden = $('features').hidden = !isMap();
   $('zone').hidden = isMap() || !scenes[key].obstacles.length;
   plot.classList.toggle('map',isMap());
@@ -251,6 +287,14 @@ for (const button of document.querySelectorAll('[data-scene]')) button.onclick =
   if (isMap()) setMap(key === 'custom' ? imported : japan);
   for (const tab of document.querySelectorAll('[data-scene]')) tab.setAttribute('aria-pressed',tab===button);
   reset();
+};
+for (const button of document.querySelectorAll('[data-protect]')) button.onclick = () => {
+  if (protection===button.dataset.protect) return;
+  cancelDrag();
+  stop();
+  protection = button.dataset.protect;
+  for (const item of document.querySelectorAll('[data-protect]')) item.setAttribute('aria-pressed',item===button);
+  render(true);
 };
 mode.onchange = () => {
   remember.disabled = mode.value === 'right';

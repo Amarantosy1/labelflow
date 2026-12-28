@@ -24,6 +24,17 @@ window.addEventListener('load', () => {
   check(get('plot').querySelector('g.airport') && get('plot').querySelector('path.rail'));
   check(get('plot').querySelector('path.river') && !get('features').hidden);
   check(get('tools').scrollWidth <= get('tools').clientWidth);
+  const protect = value => document.querySelector('[data-protect="' + value + '"]').click();
+  check(get('plot').nextElementSibling === get('protection'));
+  check(get('impact').textContent === '压盖 5 → 0');
+  check(get('switch').scrollWidth <= get('switch').clientWidth);
+  protect('off');
+  check(get('plot').querySelectorAll('.over-feature').length === 5);
+  check(get('visible').textContent === '27');
+  protect('water');
+  check(get('impact').textContent === '压盖 2 → 0');
+  protect('all');
+  check(!get('plot').querySelector('.over-feature') && get('visible').textContent === '23');
   get('more').click();
   check(get('level').textContent === '150%');
   get('less').click();
@@ -67,7 +78,7 @@ window.addEventListener('load', () => {
   select('custom');
   check(get('jump').options.length === 2 && get('level').textContent === '100%');
   select('harbor');
-  check(get('tools').hidden && get('visible').textContent === '22');
+  check(get('tools').hidden && get('protection').hidden && get('visible').textContent === '22');
   select('board');
   check(get('visible').textContent === '6');
   select('scatter');

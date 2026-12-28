@@ -64,7 +64,7 @@ export function baseLayers(atlas,map,view) {
           const pts=[];
           for (let i=0;i<path.length;i+=2) pts.push(pixel(path[i]+copy*unit,path[i+1]));
           const ring = closed ? trimRing(pts,width,height) : pts;
-          if (ring.length) parts.push(ring);
+          if (ring.length >= (closed ? 3 : 2)) parts.push(ring);
         }
         if (parts.length) result.push(closed ? parts : parts[0]);
       }
@@ -84,4 +84,23 @@ export function baseLayers(atlas,map,view) {
     land:area(atlas.land), lakes:area(atlas.lakes), airports,
     rivers:area(atlas.rivers,riverRank,false), rails:area(atlas.rails,railRank,false),
   };
+}
+
+// Use the exact vertices passed to SVG. Geometry in the overdraw buffer
+// stays available during a drag but only viewport intersections affect layout.
+export function protectedBoxes(base,view,protect,includeRail) {
+  const features = {
+    symbols:base.airports.map(a=>a.point),
+    lines:includeRail ? base.rivers.concat(base.rails) : base.rivers,
+    areas:base.lakes,
+  };
+  const boxes=JSON.parse(protect(JSON.stringify(features),view.width,view.height));
+  if (boxes.error) throw Error(boxes.error);
+  return boxes;
+}
+
+export function affectedLabels(plan,boxes) {
+  return new Set(plan.placed.filter(({rect:r}) => boxes.some(b =>
+    b.x<r.x+r.w && r.x<b.x+b.w && b.y<r.y+r.h && r.y<b.y+b.h
+  )).map(p=>p.id));
 }

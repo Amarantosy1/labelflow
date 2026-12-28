@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
-import { prepareAtlas, baseLayers } from './atlas.mjs';
+import { prepareAtlas, baseLayers, protectedBoxes, affectedLabels } from './atlas.mjs';
 import { camera, mapScene, prepareMap, prepareImported } from './map.mjs';
 
 const js = readFileSync('_build/js/release/build/web/web.js');
-const { project_geo, place, import_geojson } = await import('data:text/javascript;base64,' + js.toString('base64'));
+const { project_geo, place, import_geojson, protect_features } = await import('data:text/javascript;base64,' + js.toString('base64'));
 const data = JSON.parse(readFileSync('examples/geo/japan.json'));
 const map = prepareMap(data,project_geo);
 assert.match(JSON.parse(project_geo('[[0,95]]')).error,/invalid/);
@@ -97,3 +97,69 @@ const crossing=baseLayers(seam,dateline,camera(dateline,760,480,1,0,0));
 assert.equal(crossing.airports.length,2);
 crossing.airports.forEach((a,i)=>assert.ok(Math.abs(a.point[0]-380-dateline.cities[i].x)<0.1));
 console.log('Atlas: real layers, rigid translations, single-point focus and date-line wrap passed');
+
+// Use a separate segment/rectangle test against the actual vector paths,
+// independent of the MoonBit rectangle approximation and the UI counters.
+function hits(a,b,r) {
+  let near=0, far=1;
+  for (const [i,min,max] of [[0,r.x,r.x+r.w],[1,r.y,r.y+r.h]]) {
+    const d=b[i]-a[i];
+    if (!d) {
+      if (a[i]<min || a[i]>max) return false;
+      continue;
+    }
+    const lo=(min-a[i])/d, hi=(max-a[i])/d;
+    near=Math.max(near,Math.min(lo,hi));
+    far=Math.min(far,Math.max(lo,hi));
+  }
+  return near<=far;
+}
+
+function verifyGeography(base,plan) {
+  const paths=[...base.rails,...base.rivers,...base.lakes.flat()];
+  for (const {rect:r} of plan.placed) {
+    for (const {point:[x,y]} of base.airports) {
+      assert.ok(x+7<=r.x || x-7>=r.x+r.w || y+7<=r.y || y-7>=r.y+r.h);
+    }
+    for (const pts of paths) {
+      for (let i=1;i<pts.length;i++) assert.ok(!hits(pts[i-1],pts[i],r));
+    }
+    for (const polygon of base.lakes) {
+      let inside=false;
+      for (const ring of polygon) {
+        for (let i=1;i<ring.length;i++) {
+          const [x,y]=ring[i-1], [u,v]=ring[i];
+          if ((y>r.y)!==(v>r.y) && r.x<x+(r.y-y)*(u-x)/(v-y)) inside=!inside;
+        }
+      }
+      assert.ok(!inside);
+    }
+  }
+}
+
+for (const [project,w,h] of [[map,760,480],[map,400,390],[local,760,480]]) {
+  let previous='';
+  for (const [z,x,y] of [[1,0,0],[1,17,-27],[1.5,0,25],[4,tokyo.x,tokyo.y],[1,0,0]]) {
+    const view=camera(project,w,h,z,x,y);
+    const scene=mapScene(project,view);
+    const layers=baseLayers(atlas,project,view);
+    const boxes=protectedBoxes(layers,view,protect_features,true);
+    const input=JSON.stringify({...scene,obstacles:boxes});
+    if (!previous && project===map && w===760) {
+      const original=JSON.parse(place(JSON.stringify(scene),'repair',''));
+      const water=protectedBoxes(layers,view,protect_features,false);
+      assert.equal(affectedLabels(original,boxes).size,25);
+      assert.equal(affectedLabels(original,water).size,8);
+      assert.equal(JSON.parse(place(JSON.stringify({...scene,obstacles:water}),'repair','')).visible,45);
+      assert.equal(JSON.parse(place(input,'repair','')).visible,40);
+    }
+    for (const mode of ['right','greedy','repair']) {
+      const report=JSON.parse(place(input,mode,previous));
+      assert.equal(report.total,scene.points.length);
+      assert.equal(affectedLabels(report,boxes).size,0);
+      verifyGeography(layers,report);
+      if (mode==='repair') previous=JSON.stringify(report);
+    }
+  }
+}
+console.log('Protected maps: 45 reports checked against source segments, lake fill and airport symbols');

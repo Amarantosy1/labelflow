@@ -111,6 +111,24 @@ nav div{flex-wrap:wrap}
   nav button{padding:0 2px}
   dialog{padding:16px}
 }
+#protection{padding-block:16px}
+#protection .row{flex-wrap:wrap;gap:4px}
+#impact{font:600 14px var(--mono);color:var(--jade)}
+#impact.warn{color:#a55215}
+#protection p{font-size:13px}
+#switch{border:1px solid var(--line);border-radius:8px;display:flex;margin-block:10px 6px;padding:3px;gap:2px}
+#switch button{border:none;border-radius:6px;padding:0 6px;font-size:14px;min-height:38px;flex:1;white-space:nowrap}
+#switch button[aria-pressed=true]{background:var(--jade);color:white}
+#switch button:first-child{flex:.6}
+#focusName{padding:8px 16px;border-top:1px solid var(--line);font-weight:600;color:var(--jade);overflow-wrap:anywhere}
+section>#protection{padding:12px 16px;border-top:1px solid var(--line)}
+#loc{font-family:inherit;white-space:nowrap}
+@media(min-width:1061px){#focusName{display:none}}
+@media(max-width:767px){
+  .legend{padding:10px 12px;gap:8px 12px}
+  #features{gap:8px}
+  #switch button{min-height:42px}
+}
 </style>
 <header><div>
 <div class="row"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" fill="#16765f" rx="10"/><path d="M8 25L17 12H28M16 24H27" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/><circle cx="9" cy="24" r="4" fill="white"/></svg><strong>LabelFlow</strong><small>标注实验室</small></div>
@@ -140,11 +158,17 @@ nav div{flex-wrap:wrap}
 </div>
 <svg id="plot" tabindex="0" role="img" aria-label="当前布局图"></svg>
 <div class="legend"><span><i></i>已标注</span><span><i class="empty"></i>已隐藏</span><span id="zone"><i class="zone"></i>禁放区</span><span id="features"><span><i class="river"></i>河流</span><span><i class="rail"></i>铁路</span><span><b class="airport" aria-hidden="true">✈</b>机场</span></span><a id="credit" href="https://www.naturalearthdata.com/about/terms-of-use/" target="_blank" rel="noopener">Natural Earth v5.1.2 ↗</a></div>
+<p id="focusName" hidden></p>
 <p id="help" class="hint">横向拖动画布，观察标注如何避开边界和禁放区。悬停在点上可查看名称与方向。</p>
 </section>
 <aside>
 <div><div class="row"><h1>可见标签</h1><div><b id="visible"></b> <span id="total"></span></div></div>
 <div class="bar"><div id="fill"></div></div><p class="hint" id="baseline"></p></div>
+<div id="protection">
+<div class="row"><h2>地物避让</h2><span id="impact" aria-live="polite"></span></div>
+<div id="switch" role="group" aria-label="地物避让范围"><button data-protect="off" aria-pressed="false">关闭</button><button data-protect="water" aria-pressed="false">机场与水系</button><button data-protect="all" aria-pressed="true">含铁路</button></div>
+<p id="impactNote" class="hint"></p>
+</div>
 <div><h2><label for="mode" style="min-height:unset">布局策略</label></h2>
 <select id="mode"><option value="right">固定右侧</option><option value="greedy">八方向贪心</option><option value="repair" selected>八方向 + 局部换位</option></select>
 <label><input type="checkbox" id="remember" checked>尽量沿用上一帧方向</label>
@@ -159,7 +183,7 @@ nav div{flex-wrap:wrap}
 <footer><span>MoonBit · 本地计算 · 无需联网</span><a href="https://github.com/Amarantosy1/labelflow">源代码 ↗</a></footer>
 <!-- LICENSES -->
 <script type="module">
-import {place,project_geo,import_geojson} from "data:text/javascript;base64,ENGINE";
+import {place,project_geo,import_geojson,protect_features} from "data:text/javascript;base64,ENGINE";
 const scenes = SCENES;
 const region = REGION_DATA;
 const sample = GEOJSON_SAMPLE;

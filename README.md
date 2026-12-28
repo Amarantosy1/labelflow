@@ -6,15 +6,15 @@
 
 **Deterministic point-label placement for MoonBit.** Supply coordinates, priorities and measured label sizes. Get collision-free boxes, anchor directions and a reason for every omitted label. The portable core and SVG renderer use only the MoonBit standard library.
 
-LabelFlow 帮地图、散点图和工程图选择标签位置。以真实的日本城市点为例，同一桌面视口内有 52 个点。固定右侧只放下 32 个地名，默认策略放下 48 个。空心圆代表放不下文字的点。
+LabelFlow 帮地图、散点图和工程图选择标签位置。在包含 52 个日本城市的桌面视口中，关闭地物避让时可显示 48 个地名，其中 25 个标签进入机场、河湖或铁路保护区。启用全部避让后，40 个地名保留，进入保护区的标签降到 0 个。空心圆表示未标注的点。
 
-[![日本城市标注，默认策略显示 48 个地名](docs/japan.png)](https://amarantosy1.github.io/labelflow/)
+[![日本城市标注与地物避让](docs/japan.png)](https://amarantosy1.github.io/labelflow/)
 
 ## 先试一下
 
 打开[交互演示](https://amarantosy1.github.io/labelflow/)。浏览器在本地运行 MoonBit 编译的布局和投影引擎，地图数据与程序打包在一起，不请求外部瓦片。也可以在仓库根目录运行 `python3 scripts/playground.py`，离线打开生成的 `_build/LabelFlow.html`。生成文件需要 MoonBit 和 Python 3.9+。地图功能在主分支和 Pages 上提供，0.2.0 发行包只包含此前的三个场景。
 
-1. 在「日本城市」切换三种策略。点击「隐藏原因」下的大津，地图会定位并放大到 4 倍。也可以从列表中选择东京，拖动或用方向键平移，用加减按钮调整缩放。窄屏采用独立视口，可见数量会变化。
+1. 在「日本城市」将「地物避让」切到「关闭」，橙框表示标签进入保护区。依次选择「机场与水系」「含铁路」观察变化。点击「隐藏原因」里的城市，地图会定位并放大到 4 倍。也可以从列表中选择东京，拖动或用方向键平移，用加减按钮调整缩放。窄屏采用独立视口，可见数量会变化。
 2. 选「模拟港区」，保持默认策略和「尽量沿用上一帧方向」，点击「回放 33 帧」。港区向左平移 80 像素再返回，图例固定。连续两帧都可见的 702 对标签中，独立布局换向 18 次，沿用历史方向时换向 9 次。
 3. 选散点图，在八方向贪心和局部换位间切换。左上角由只显示 R17 变为同时显示 R17 和 R18。
 4. 选电路板，查看禁放区和隐藏原因。点击「导出 JSON」，可将这次的可见方向交给命令行继续使用。
@@ -24,7 +24,17 @@ LabelFlow 帮地图、散点图和工程图选择标签位置。以真实的日�
 
 [区域数据](examples/geo/README.md)包含 Natural Earth 收录的 69 个日本城市点及周边陆地与湖泊。独立的 [geo 包](geo/pkg.generated.mbti)通过 `@geo.project(longitude, latitude)` 将经纬度转换为归一化 Web Mercator 坐标。演示在缩放时保持文字尺寸不变，裁掉视口外的点，以 Natural Earth 的稳定 ID 关联历史方向。日本城市和导入点位共用[离线底图](examples/geo/README.md)，包含全球陆地、湖泊、河流、机场及东亚部分区域的铁路。交通地物和河流按比例尺取舍，悬停在机场符号上可查看名称。单点导入采用区域视图，密集点集放大至街区尺度时底图可能缺少细节。地图经过概化，不能用于导航。
 
-以下命令可复核初始桌面视口的布局。使用 [预投影输入](examples/japan.json) 即可复现，无需下载原始数据。
+### 地物避让
+
+| 日本城市初始桌面视口 | 固定右侧 | 八方向贪心 | 默认局部换位 | 默认局部换位下进入保护区的标签 |
+|---|---:|---:|---:|---:|
+| 关闭 | 32 | 47 | 48 | 25（按全部地物检查） |
+| 机场与水系 | 26 | 42 | 45 | 0（只检查机场与河湖） |
+| 含铁路（默认） | 15 | 37 | 40 | 0（按全部地物检查） |
+
+布局时优先保证文字框不遮挡受保护的图标和线面。每个点尝试八个方向，均不可用时保留点位，隐藏文字。保护范围不包括海岸线，点位和引线仍可与底图相交。统计按标签计数，同一标签碰到多处地物只计一次。详情见[实现说明](docs/design.md)和[复现步骤](docs/verification.md)。
+
+网页从当前视口生成保护区。CLI 的 `--geojson` 只导入点数据，调用库时可通过 `@geo.Features::obstacles` 将屏幕坐标下的地物转换成 `Scene.obstacles`。以下命令可复核关闭避让时初始桌面视口的布局。使用 [预投影输入](examples/japan.json) 即可复现，无需下载原始数据。
 
 ```sh
 moon run cmd/labelflow -- examples/japan.json --strategy right
@@ -73,7 +83,7 @@ moon run cmd/labelflow -- - --strategy right < examples/scatter.json
 
 | 场景 | 点数 | 仅右侧 right | 八方向 greedy | 默认 repair |
 |---|---:|---:|---:|---:|
-| [日本城市，桌面初始视口](examples/japan.json) | 52 | 32 | 47 | 48 |
+| [日本城市，关闭地物避让](examples/japan.json) | 52 | 32 | 47 | 48 |
 | [港区地标](examples/harbor.json) · [对照图](examples/harbor.svg) | 25 | 13 | 22 | 22 |
 | [散点标注](examples/scatter.json) · [对照图](examples/scatter.svg) | 18 | 4 | 15 | 16 |
 | [电路板说明](examples/board.json) · [对照图](examples/board.svg) | 7 | 4 | 6 | 6 |
