@@ -105,12 +105,7 @@ pub fn Scene::locked_layout(
   guard strategy.uses_leaders() else {
     raise InvalidScene("locks require dense or joint placement")
   }
-  let plan = solve_dense(
-    self.dense_candidates(),
-    locks~,
-    previous?,
-    joint=strategy is Joint,
-  )
+  let plan = solve_dense(self.dense_candidates(), locks~, previous?, strategy~)
   let errors = self.verify(plan, strategy~, locks~)
   if !errors.is_empty() {
     raise InvalidScene(errors.join("; "))

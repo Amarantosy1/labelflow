@@ -11,6 +11,8 @@ pub fn parse_anchors(StringView) -> Map[String, Anchor] raise InvalidScene
 
 pub fn parse_locks(StringView) -> Array[LabelLock] raise InvalidScene
 
+pub fn parse_motion(StringView) -> Map[String, (Anchor, Int32)] raise InvalidScene
+
 // Errors
 #derive(@debug.Debug)
 pub suberror InvalidScene {
@@ -123,8 +125,10 @@ pub fn Scene::dense_candidates(Self) -> Array[Candidates] raise InvalidScene
 pub fn Scene::layout(Self, strategy? : Strategy) -> Layout raise InvalidScene
 pub fn Scene::leader_report(Self, Layout, locks? : Array[LabelLock]) -> @json.Json raise InvalidScene
 pub fn Scene::locked_layout(Self, Array[LabelLock], previous? : Map[String, Anchor], strategy? : Strategy) -> Layout raise InvalidScene
+pub fn Scene::motion_hints(Self, Layout) -> Map[String, (Anchor, Int32)] raise InvalidScene
 pub fn Scene::parse(StringView) -> Self raise InvalidScene
 pub fn Scene::relayout(Self, Map[String, Anchor], strategy? : Strategy) -> Layout raise InvalidScene
+pub fn Scene::track(Self, Map[String, (Anchor, Int32)], strategy? : Strategy, locks? : Array[LabelLock]) -> Layout raise InvalidScene
 pub fn Scene::validate(Self) -> Unit raise InvalidScene
 pub fn Scene::verify(Self, Layout, strategy? : Strategy, locks? : Array[LabelLock]) -> Array[String] raise InvalidScene
 

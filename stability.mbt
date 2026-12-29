@@ -45,7 +45,7 @@ pub fn Scene::relayout(
 ) -> Layout raise InvalidScene {
   if strategy.uses_leaders() {
     return self.audit_result(
-      solve_dense(self.dense_candidates(), previous~, joint=strategy is Joint),
+      solve_dense(self.dense_candidates(), previous~, strategy~),
       strategy,
     )
   }

@@ -77,12 +77,14 @@ fn Routes::any_conflict(
 
 ///|
 /// Preserve the compact repair solution before adding any remote labels.
-/// History may move a visible label, but never evict one or lengthen its leader.
+/// Tracking may retain a longer legal leader. Direction-only history
+/// retains the original gap ceiling. Neither may evict a fresh label.
 fn solve_dense(
   groups : Array[Candidates],
   previous? : Map[String, Anchor],
   locks~ : Array[LabelLock] = [],
-  joint~ : Bool = false,
+  tracking? : Map[String, (Anchor, Int32)],
+  strategy~ : Strategy = Dense,
 ) -> Layout raise InvalidScene {
   let routes = Routes::new(groups.length())
   let pinned = reserve(groups, locks, routes)
@@ -97,7 +99,7 @@ fn solve_dense(
       })
     },
   })
-  let result = solve(compact, true)
+  let result = solve(compact, !(strategy is Greedy))
   for i, site in result {
     if pinned.get(groups[i].point.id) is Some(chosen) {
       result[i] = chosen
@@ -124,8 +126,39 @@ fn solve_dense(
     }
   }
   fill()
-  if joint {
+  if strategy is Joint {
     improve_routes(groups, order, result, routes, pinned)
+    fill()
+  }
+  if tracking is Some(history) && !history.is_empty() {
+    let targets = groups.map(g => {
+      match history.get(g.point.id) {
+        Some((a, gap)) => Some(g.point.offset(a, gap))
+        None => None
+      }
+    })
+    // Restore exact offsets before coordinating the remaining conflicts.
+    for i in order {
+      guard targets[i] is Some(target) &&
+        result[i] is Some(site) &&
+        target != site &&
+        groups[i].choices.contains(target) else {
+        continue
+      }
+      if !routes.blocked(groups[i].point, target, skip=i) {
+        result[i] = Some(target)
+        routes.put(i, groups[i].point, target)
+      }
+    }
+    improve_routes(
+      groups,
+      order,
+      result,
+      routes,
+      pinned,
+      targets~,
+      compact=!strategy.uses_leaders(),
+    )
     fill()
   }
   if previous is Some(history) {

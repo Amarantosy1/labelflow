@@ -34,12 +34,26 @@ fn improve_routes(
   result : Array[Placement?],
   routes : Routes,
   pinned : Map[String, Placement?],
+  targets? : Array[Placement?],
+  compact~ : Bool = false,
 ) -> Unit {
-  fn attempt(root : Int32, shorten : Bool) {
+  fn cost(i : Int32, site : Placement, line : Leader) -> Int32 {
+    guard targets is Some(wanted) else { return line.cost() }
+    let length = line.cost() / 1000
+    guard wanted[i] is Some(target) else { return length }
+    // Same-size boxes: the difference in top-left corners is also the
+    // difference in centers. Cap extreme sizes before squaring or summing.
+    let dx = (target.rect.x - site.rect.x).abs().clamp(min=0, max=2000)
+    let dy = (target.rect.y - site.rect.y).abs().clamp(min=0, max=2000)
+    let jump = if dx * dx + dy * dy >= 144 { 160 } else { 0 }
+    let turn = if site.anchor != target.anchor { 60 } else { 0 }
+    12 * (dx + dy) + jump + turn + length
+  }
+  fn attempt(root : Int32, refine : Bool) {
     let pending = [root]
     let trial : Array[Proposal] = []
     let mut best : Array[Proposal] = []
-    let mut best_delta = if shorten { 0 } else { 1000000 }
+    let mut best_delta = if refine { 0 } else { 1000000 }
     let mut remaining = 256
     fn search(depth : Int32, delta : Int32) -> Unit {
       if depth == pending.length() {
@@ -54,7 +68,7 @@ fn improve_routes(
       let g = groups[i]
       let old = match routes.paths[i] {
         None => 0
-        Some(line) => line.cost()
+        Some(line) => cost(i, result[i].unwrap(), line)
       }
       for site in g.choices {
         if remaining == 0 {
@@ -62,7 +76,15 @@ fn improve_routes(
         }
         remaining -= 1
         let line = g.point.leader(site)
-        if shorten && depth == 0 && line.cost() >= old {
+        if compact &&
+          depth > 0 &&
+          targets is Some(hints) &&
+          hints[i] is Some(target) &&
+          target != site {
+          continue
+        }
+        let score = cost(i, site, line)
+        if refine && depth == 0 && score >= old {
           continue
         }
         let proposal = { slot: i, site, line, }
@@ -82,7 +104,7 @@ fn improve_routes(
         })
         if !blocked {
           trial.push(proposal)
-          search(depth + 1, delta + line.cost() - old)
+          search(depth + 1, delta + score - old)
           ignore(trial.pop())
         }
         while pending.length() > size {
@@ -95,6 +117,28 @@ fn improve_routes(
       routes.put(proposal.slot, groups[proposal.slot].point, proposal.site)
       result[proposal.slot] = Some(proposal.site)
     }
+  }
+  if targets is Some(wanted) {
+    // Search close sites first so the work bound does not favor east.
+    for i in order {
+      if wanted[i] is Some(_) && result[i] != wanted[i] {
+        let g = groups[i]
+        g.choices.sort_by((a, b) => {
+          cost(i, a, g.point.leader(a)).compare(cost(i, b, g.point.leader(b)))
+        })
+      }
+    }
+    for i in order {
+      if !compact && wanted[i] is Some(_) && result[i] is None {
+        attempt(i, false)
+      }
+    }
+    for i in order {
+      if wanted[i] is Some(_) && result[i] is Some(_) && wanted[i] != result[i] {
+        attempt(i, true)
+      }
+    }
+    return
   }
   for i in order {
     if result[i] is None && !groups[i].choices.is_empty() {

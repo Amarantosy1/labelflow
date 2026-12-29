@@ -126,7 +126,7 @@ pub fn Scene::layout(
   strategy~ : Strategy = Repair,
 ) -> Layout raise InvalidScene {
   if strategy.uses_leaders() {
-    return solve_dense(self.dense_candidates(), joint=strategy is Joint)
+    return solve_dense(self.dense_candidates(), strategy~)
   }
   let groups = self.candidates(right_only=strategy is Right)
   let result = solve(groups, strategy is Repair)

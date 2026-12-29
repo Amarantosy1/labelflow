@@ -16,14 +16,14 @@ test "a two-hop displacement is atomic and cannot move a reserved point" {
   ]
   let baseline = solve_dense(groups)
   assert_true(baseline.placed == [a.at(W), b.at(W)])
-  let plan = solve_dense(groups, joint=true)
+  let plan = solve_dense(groups, strategy=Joint)
   assert_true(plan.placed == [a.at(E), b.at(E), c.at(E)])
-  let blocked = solve_dense(groups, joint=true, locks=[
+  let blocked = solve_dense(groups, strategy=Joint, locks=[
     { id: "b", position: Some((W, 6)), },
   ])
   assert_true(blocked == baseline)
   groups[1] = limited_sites(b, [b.at(W)])
-  assert_true(solve_dense(groups, joint=true) == baseline)
+  assert_true(solve_dense(groups, strategy=Joint) == baseline)
 }
 
 ///|
@@ -34,9 +34,9 @@ test "choose the shorter combined path and keep a fixed long leader" {
     limited_sites(a, [a.at(W), a.offset(NE, 12), a.offset(E, 12)]),
     limited_sites(b, [b.at(E)]),
   ]
-  let plan = solve_dense(groups, joint=true)
+  let plan = solve_dense(groups, strategy=Joint)
   assert_true(plan.placed == [a.offset(E, 12), b.at(E)])
-  let reserved = solve_dense(groups, joint=true, locks=[
+  let reserved = solve_dense(groups, strategy=Joint, locks=[
     { id: "a", position: Some((NE, 12)), },
   ])
   assert_true(reserved.placed == [a.offset(NE, 12), b.at(E)])
@@ -52,7 +52,7 @@ test "shortening revisits long leaders even when all labels are visible" {
   ]
   assert_true(solve_dense(groups).placed == [a.at(W), b.offset(N, 18)])
   assert_true(
-    solve_dense(groups, joint=true).placed == [a.offset(E, 12), b.at(E)],
+    solve_dense(groups, strategy=Joint).placed == [a.offset(E, 12), b.at(E)],
   )
 }
 
