@@ -1,17 +1,24 @@
 ///|
+fn strategy_for(mode : String) -> @flow.Strategy? {
+  match mode {
+    "right" => Some(Right)
+    "greedy" => Some(Greedy)
+    "repair" => Some(Repair)
+    "dense" => Some(Dense)
+    "joint" => Some(Joint)
+    _ => None
+  }
+}
+
+///|
 /// String boundary for the standalone demo. Scene validation, strategy
 /// selection and geometry checks stay in the same library as the native CLI.
 #export_name("place")
 pub fn place(input : String, mode : String, previous : String) -> String {
   try {
     let scene = @flow.Scene::parse(input[:])
-    let strategy : @flow.Strategy = match mode {
-      "right" => Right
-      "greedy" => Greedy
-      "repair" => Repair
-      "dense" => Dense
-      "joint" => Joint
-      _ => return "{\"error\":\"unknown strategy\"}"
+    guard strategy_for(mode) is Some(strategy) else {
+      return "{\"error\":\"unknown strategy\"}"
     }
     let plan = if previous.is_empty() {
       scene.checked_layout(strategy~)
@@ -122,6 +129,39 @@ fn locked_report(
     }
     let plan = scene.locked_layout(locks, previous?, strategy~)
     scene.leader_report(plan, locks~).stringify()
+  } catch {
+    @flow.InvalidScene(message) => {
+      let err : @json.Json = { "error": message }
+      err.stringify()
+    }
+  }
+}
+
+///|
+/// All scene types use the same motion-aware layout engine.
+#export_name("track")
+pub fn track(
+  input : String,
+  mode : String,
+  previous : String,
+  locks : String,
+) -> String {
+  try {
+    let scene = @flow.Scene::parse(input[:])
+    guard strategy_for(mode) is Some(strategy) else {
+      return "{\"error\":\"unknown strategy\"}"
+    }
+    let pins = @flow.parse_locks(locks[:])
+    let plan = scene.track(
+      @flow.parse_motion(previous[:]),
+      strategy~,
+      locks=pins,
+    )
+    (if strategy.uses_leaders() {
+      scene.leader_report(plan, locks=pins)
+    } else {
+      plan.report()
+    }).stringify()
   } catch {
     @flow.InvalidScene(message) => {
       let err : @json.Json = { "error": message }

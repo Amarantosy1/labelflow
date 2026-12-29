@@ -1,3 +1,7 @@
+import {execFileSync} from 'node:child_process';
+import {writeFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {diagramScene,motionStats,replayStep} from './motion.mjs';
@@ -6,7 +10,7 @@ import {baseLayers,prepareAtlas,protectedBoxes,affectedLabels} from './atlas.mjs
 
 const read=path=>readFileSync(path,'utf8');
 const engine=readFileSync('_build/js/release/build/web/web.js');
-const {place,project_geo,protect_features,import_geojson}=await import('data:text/javascript;base64,'+engine.toString('base64'));
+const {place,track,project_geo,protect_features,import_geojson}=await import('data:text/javascript;base64,'+engine.toString('base64'));
 const atlas=prepareAtlas(JSON.parse(read('examples/geo/atlas.json')));
 const japan=prepareMap(JSON.parse(read('examples/geo/japan.json')),project_geo);
 const stations=prepareImported(JSON.parse(import_geojson(read('examples/stations.geojson'),'name')));
@@ -35,27 +39,64 @@ function audit(scene,plan,plain) {
   const ids=new Set(plan.placed.map(s=>s.id));
   assert.ok(plain.placed.every(s=>ids.has(s.id)));
 }
+const totals=[0,0,0].map(()=>({jumps:0,flashes:0,toggles:0,turns:0,pixels:0,common:0,visible:0}));
 console.log('scene trajectory solver | common turns jumps drift_px toggles flashes visible_frames');
 for (const [name,map,w,h] of [['japan',japan,760,480],['mobile',japan,400,390],
      ['stations',stations,760,480],['harbor'],['scatter'],['board']]) {
   const src=map?null:JSON.parse(read('examples/'+name+'.json'));
   const mode=map?'joint':'repair';
   for (const kind of ['pan','zoom']) {
-    const stats=[motionStats(),motionStats()];
-    let prior='';
+    const stats=[motionStats(),motionStats(),motionStats()];
+    let prior='',last='';
     for (let i=0;i<=32;i++) {
       const scene=frame(src,map,w,h,replayStep(i,kind));
       const input=JSON.stringify(scene);
       const plain=JSON.parse(place(input,mode,''));
       const remembered=JSON.parse(place(input,mode,prior));
+      const stable=i===0 ? plain : JSON.parse(track(input,mode,last,'[]'));
+      last=JSON.stringify(stable);
       prior=JSON.stringify(remembered);
-      for (const [j,report] of [plain,remembered].entries()) {
+      for (const [j,report] of [plain,remembered,stable].entries()) {
         audit(scene,report,plain);
         stats[j].add(scene,report);
       }
     }
+    const [,anchor,tracked]=stats.map(s=>s.totals);
+    for (const metric of ['jumps','pixels','toggles']) {
+      assert.ok(tracked[metric]<=anchor[metric],name+' '+kind+' regressed on '+metric);
+    }
     for (const [i,{totals:t}] of stats.entries()) {
-      console.log(name,kind,['fresh','anchor'][i],t.common,t.turns,t.jumps,t.pixels.toFixed(1),t.toggles,t.flashes,t.visible);
+      for (const key in totals[i]) totals[i][key]+=t[key];
+      console.log(name,kind,['fresh','anchor','track'][i],t.common,t.turns,t.jumps,t.pixels.toFixed(1),t.toggles,t.flashes,t.visible);
     }
   }
+}
+assert.ok(totals[2].jumps<totals[1].jumps*0.75);
+assert.ok(totals[2].flashes<totals[1].flashes);
+console.table(totals);
+
+// Replay a tracked report through both interfaces, including hard locks.
+const dir=mkdtempSync(join(tmpdir(),'labelflow-track-'));
+try {
+  const prior=join(dir,'prior.json');
+  const cli='_build/native/release/build/cmd/labelflow/labelflow.exe';
+  for (const [name,mode] of [['harbor','repair'],['japan','joint'],['scatter','greedy'],['board','dense']]) {
+    const src=JSON.parse(read('examples/'+name+'.json'));
+    const before=place(JSON.stringify(src),mode,'');
+    const input=JSON.stringify(diagramScene(src,-5,1.05));
+    const locks=mode==='joint'?[{id:src.points[0].id,anchor:'E',gap:36}]:[];
+    const flags=['-','--strategy',mode];
+    if (locks.length) {
+      const path=join(dir,'locks.json');
+      writeFileSync(path,JSON.stringify(locks));
+      flags.push('--locks',path);
+    }
+    writeFileSync(prior,before);
+    flags.push('--track',prior);
+    const native=JSON.parse(execFileSync(cli,flags,{input}));
+    assert.deepEqual(JSON.parse(track(input,mode,before,JSON.stringify(locks))),native);
+    assert.ok(execFileSync(cli,[...flags,'--svg'],{input}).includes('LabelFlow · '+native.visible+' of '));
+  }
+} finally {
+  rmSync(dir,{recursive:true,force:true});
 }

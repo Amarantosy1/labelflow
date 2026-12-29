@@ -66,3 +66,18 @@ test "dense and joint accept lock reservations and may combine them with history
     (Some(options(["-", "--locks", "p.json"])) catch { _ => None }) is None,
   )
 }
+
+///|
+test "tracking takes one report and cannot combine with direction-only history" {
+  let opts = options([
+    "-", "--strategy", "joint", "--locks", "pins", "--track", "before", "--svg",
+  ])
+  assert_true(opts.tracking && opts.previous == Some("before") && opts.svg)
+  for
+    args in [
+      ["-", "--track", "-"],
+      ["-", "--previous", "before", "--track", "after"],
+    ] {
+    assert_true((Some(options(args[:])) catch { _ => None }) is None)
+  }
+}

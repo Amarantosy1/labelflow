@@ -94,3 +94,14 @@ pub fn render_locked(
 ) -> String raise @flow.InvalidScene {
   document(scene, scene.locked_layout(locks, previous?, strategy~))
 }
+
+///|
+/// Render a checked frame using point-relative motion hints and optional locks.
+pub fn render_tracked(
+  scene : @flow.Scene,
+  hints : Map[String, (@flow.Anchor, Int32)],
+  strategy~ : @flow.Strategy = Repair,
+  locks~ : Array[@flow.LabelLock] = [],
+) -> String raise @flow.InvalidScene {
+  document(scene, scene.track(hints, strategy~, locks~))
+}

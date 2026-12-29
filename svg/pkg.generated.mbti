@@ -14,6 +14,8 @@ pub fn render_frame(@labelflow.Scene, Map[String, @labelflow.Anchor], strategy? 
 
 pub fn render_locked(@labelflow.Scene, Array[@labelflow.LabelLock], previous? : Map[String, @labelflow.Anchor], strategy? : @labelflow.Strategy) -> String raise @labelflow.InvalidScene
 
+pub fn render_tracked(@labelflow.Scene, Map[String, (@labelflow.Anchor, Int32)], strategy? : @labelflow.Strategy, locks? : Array[@labelflow.LabelLock]) -> String raise @labelflow.InvalidScene
+
 // Errors
 
 // Types and methods
