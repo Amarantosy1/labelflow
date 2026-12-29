@@ -52,7 +52,7 @@
 <button id="panel" class="plain" aria-label="收起侧栏" title="收起侧栏" aria-controls="inspector" aria-expanded="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM15 4v16"/></svg></button>
 </div>
 <svg id="plot" tabindex="0" role="img" aria-label="当前布局图"></svg>
-<div class="legend"><span><i></i>已标注</span><span><i class="empty"></i>已隐藏</span><span id="zone"><i class="zone"></i>禁放区</span><span id="features"><span><i class="river"></i>河流</span><span><i class="rail"></i>铁路</span><span><b class="airport" aria-hidden="true">✈</b>机场</span></span><a id="credit" href="https://www.naturalearthdata.com/about/terms-of-use/" target="_blank" rel="noopener">Natural Earth v5.1.2 ↗</a></div>
+<div class="legend"><span><i></i>已标注</span><span><i class="empty"></i>已隐藏</span><span id="gainKey" hidden><i class="gain"></i>新增</span><span id="zone"><i class="zone"></i>禁放区</span><span id="features"><span><i class="river"></i>河流</span><span><i class="rail"></i>铁路</span><span><b class="airport" aria-hidden="true">✈</b>机场</span></span><a id="credit" href="https://www.naturalearthdata.com/about/terms-of-use/" target="_blank" rel="noopener">Natural Earth v5.1.2 ↗</a></div>
 <p id="focusName" hidden></p>
 <div id="lockbar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 1 1 10 0v3M5 10h14v11H5Zm7 4v3"/></svg>
 <span id="lockHint"></span><div id="locked" aria-label="已锁定标签"></div>
@@ -114,6 +114,7 @@ const sample = GEOJSON_SAMPLE;
 const atlas = prepareAtlas(ATLAS_DATA);
 /* MAP_MODULE */
 /* MOTION_MODULE */
+/* BACKDROPS */
 /* WORKBENCH */
 </script>
 </body>

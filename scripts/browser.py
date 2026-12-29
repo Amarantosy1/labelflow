@@ -39,8 +39,10 @@ window.addEventListener('load', () => {
   check(get('comparison').textContent.includes('25 / 8.3 px'));
   check(get('comparison').scrollWidth<=get('comparison').clientWidth);
   check(get('plot').querySelectorAll('rect[fill="#d6f7e8"]').length===4);
+  check(!get('gainKey').hidden);
   check(get('impact').textContent==='压盖 5 → 0');
   compare('dense');
+  check(get('gainKey').hidden);
   check(get('visible').textContent==='25' && !get('density').classList.contains('gains'));
   check(get('impact').textContent === '压盖 5 → 0');
   check(get('switch').scrollWidth <= get('switch').clientWidth);
@@ -119,19 +121,27 @@ window.addEventListener('load', () => {
   select('custom');
   check(get('jump').options.length === 2 && get('level').textContent === '100%');
   select('harbor');
+  check(get('plot').querySelector('.art-harbor'));
   check(!get('tools').hidden && get('jump').hidden && get('protection').hidden && get('visible').textContent === '22');
   select('board');
   check(get('visible').textContent === '6');
+  check(get('plot').querySelector('.art-board'));
+  const exclusions=()=>Array.from(get('plot').querySelectorAll('.exclusion'),
+    rect=>[rect.x.baseVal.value,rect.y.baseVal.value,rect.width.baseVal.value,rect.height.baseVal.value]);
+  check(JSON.stringify(exclusions())==='[[112,72,126,64],[8,149,66,52]]');
   check(get('frames').textContent==='1 帧');
   check(get('motion').scrollWidth<=get('motion').clientWidth);
   checkDiagram();
   get('more').click();
   check(get('level').textContent==='150%' && get('frames').textContent==='2 帧');
   get('plot').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown'}));
+  check(JSON.stringify(exclusions())==='[[112,72,126,64],[8,149,66,52]]');
+  check(!get('plot').querySelector('.diagram-layer .exclusion'));
   check(get('frames').textContent==='3 帧');
   get('home').click();
   check(get('visible').textContent==='6' && get('level').textContent==='100%');
   select('scatter');
+  check(get('plot').querySelector('.art-scatter') && !exclusions().length);
   check(get('visible').textContent === '16');
   get('mode').value = 'greedy';
   get('mode').dispatchEvent(new Event('change'));

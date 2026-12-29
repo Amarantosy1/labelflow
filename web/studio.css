@@ -4,6 +4,7 @@
   --canvas:#f7f8fa; --surface:#fff; --ink:#171e2a; --muted:#525e70;
   --accent:#2761df; --link:#2354b8; --tint:#edf3ff; --line:#e1e6ee;
   --green:#12735a; --mono:"SFMono-Regular",Consolas,monospace;
+  --sea:#ddebfa; --river:#57a1d8; --rail:#bc8153; --airport:#79589a; --pinned:#373f9a;
   --pad:20px; --gap:18px;
 }
 * {box-sizing:border-box}
@@ -78,12 +79,13 @@ h2 .icon {color:var(--accent)}
 .legend {gap:8px 18px; flex-wrap:wrap}
 .legend span {gap:6px}
 .legend #features {gap:14px}
-i {width:9px; height:9px; border-radius:50%; background:var(--green)}
+i {width:9px; height:9px; border-radius:50%; background:var(--accent)}
+i.gain {background:#d6f7e8; border:1px solid #23836a; border-radius:2px; width:12px; height:10px}
 i.empty {background:white; border:2px solid var(--ink)}
-i.zone {border-radius:2px; width:16px; height:12px; border:1px solid #9baea9; background:repeating-linear-gradient(-45deg,#dee6e4,#dee6e4 2px,white 2px,white 4px)}
-i.river,i.rail {width:18px; height:0; border-radius:0; background:none; border-top:2px solid #58a8ca}
-i.rail {border-top:2px dashed #bc916c}
-.airport {font-size:16px; color:#735498}
+i.zone {border-radius:2px; width:16px; height:12px; border:1px solid #8d9fb6; background:repeating-linear-gradient(-45deg,#c1cad9,#c1cad9 2px,white 2px,white 4px)}
+i.river,i.rail {width:18px; height:0; border-radius:0; background:none; border-top:2px solid var(--river)}
+i.rail {border-top:2px dashed var(--rail)}
+.airport {font-size:16px; color:var(--airport)}
 #credit {margin-left:auto; font-size:12px; color:inherit}
 #focusName {color:var(--link); overflow-wrap:anywhere}
 #lockbar {background:#f9fbff; padding-block:6px; min-height:40px}
@@ -104,7 +106,7 @@ i.rail {border-top:2px dashed #bc916c}
 .ring {display:grid; place-items:center; width:68px}
 .ring>* {grid-area:1/1}
 .ring svg {width:100%; transform:rotate(-90deg); fill:none; stroke:#e9effa; stroke-width:5}
-#fill {stroke:var(--accent); stroke-linecap:round}
+#fill {stroke:var(--accent); stroke-linecap:butt}
 #coverage {color:var(--link); font-weight:650}
 #baseline {margin:12px 0 0}
 #comparison {display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px}

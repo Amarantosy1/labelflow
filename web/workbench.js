@@ -76,7 +76,7 @@ mobile.onchange = () => {
   if (isMap()) reset();
 };
 function geography(v,base) {
-  const water = '#d7ecf4';
+  const water = 'var(--sea)';
   svg('rect',{width:v.width,height:v.height,fill:water});
   mapLayer = svg('g',{'class':'map-layer'});
   const path = pts => 'M'+pts.join('L');
@@ -84,21 +84,21 @@ function geography(v,base) {
     const d = polys.map(poly=>poly.map(p=>path(p)+'Z').join('')).join('');
     if (d) svg('path',{d,fill,stroke,'fill-rule':'evenodd','stroke-width':.9},null,mapLayer);
   };
-  drawAreas(base.land,'#faf8ed','#9dbebc');
-  drawAreas(base.lakes,water,'#67aecb');
+  drawAreas(base.land,'#fcfaf2','#a8bfd3');
+  drawAreas(base.lakes,water,'var(--river)');
   const line = (lines,style) => {
     if (lines.length) svg('path',{d:lines.map(path).join(''),fill:'none',
       'stroke-linejoin':'round','stroke-linecap':'round',...style},null,mapLayer);
   };
-  line(base.rivers,{class:'river',stroke:'#62acca','stroke-width':1.6});
-  line(base.rails,{class:'rail',stroke:'#c09972','stroke-width':1.2,'stroke-dasharray':'4 3'});
+  line(base.rivers,{class:'river',stroke:'var(--river)','stroke-width':1.6});
+  line(base.rails,{class:'rail',stroke:'var(--rail)','stroke-width':1.2,'stroke-dasharray':'4 3'});
   // Keep airport symbols above connectors, even when a leader crosses
   // the edge of a terminal near its source point.
   const airports = svg('g',{class:'airports'},null,mapLayer);
   for (const {point,code,name} of base.airports) {
     const g = svg('g',{class:'airport',transform:'translate('+point+')'},null,airports);
     svg('title',{},[name,code].filter(Boolean).join(' · '),g);
-    svg('circle',{r:6.5,fill:'#79589a',stroke:'white','stroke-width':1},null,g);
+    svg('circle',{r:6.5,fill:'var(--airport)',stroke:'white','stroke-width':1},null,g);
     svg('path',{d:'M0 -4V4 M-3 1L0 -1L3 1 M-1.5 4L0 3L1.5 4',transform:'rotate(35)',
       fill:'none',stroke:'white','stroke-width':1.25,'stroke-linecap':'round'},null,g);
   }
@@ -173,34 +173,17 @@ function draw(scene, dx, base, affected, gains) {
   const nextCaptions=new Map(), measure=[];
   const now=performance.now();
   const fade=steps && remember.checked && !remember.disabled && !reducedMotion.matches;
-  const {width, height, points, obstacles} = scene;
-  plot.setAttribute('viewBox', [0, 0, width, height].join(' '));
+  $('gainKey').hidden=mode.value!=='joint';
+  const {width,height,points}=scene;
+  plot.setAttribute('viewBox',[0,0,width,height].join(' '));
   plot.replaceChildren();
-  const grid = svg('pattern', {id:'dots', width:12, height:12, patternUnits:'userSpaceOnUse'});
-  svg('circle', {cx:3, cy:3, r:.65, fill:'#d5e1dc'}, null, grid);
-  const stripe = svg('pattern', {id:'stripes', width:5, height:5, patternUnits:'userSpaceOnUse'});
-  svg('rect', {width:5, height:5, fill:'#eaf0ee'}, null, stripe);
-  svg('path', {d:'M0 5L5 0', stroke:'#bccbc6','stroke-width':.7}, null, stripe);
-  svg('rect',{width,height,fill:'#f9fcfa'});
   if (isMap()) geography(view,base);
-  else {
-    svg('rect',{width,height,fill:'url(#dots)'});
-    mapLayer=svg('g',{class:'diagram-layer'});
-  }
-  if (key === 'harbor') {
-    const coast = svg('g',{transform:'translate('+(dx+(1-zoom)*width/2)+' '+(diagramY+(1-zoom)*height/2)+') scale('+zoom+')'},null,mapLayer);
-    svg('path',{d:'M300 -10L356 32 388 20 429 55 459 57 447 90 403 105 409 120 375 131 383 165 354 185 380 212 350 232 320 228 304 253 336 281 320 330H600V-10Z',fill:'#d8eee7',stroke:'#bcdad1'}, null, coast);
-    svg('path',{d:'M-90 220L130 90 300 94 360 64M80 -20L189 130 240 300M60 320L180 148 310 128 380 180M140 10L280 120 342 220M20 150L190 236 310 230',fill:'none',stroke:'#e9efec','stroke-width':5}, null, coast);
-    svg('path',{d:'M384 160Q434 170 490 81M390 170Q429 238 490 268',fill:'none',stroke:'#98c6ba','stroke-dasharray':'4 4'}, null, coast);
-  }
-  for (const r of base ? [] : obstacles) {
-    svg('rect',{x:r.x,y:r.y,width:r.w,height:r.h,rx:2,fill:'url(#stripes)',stroke:'#99ada6'});
-  }
+  else mapLayer=drawDiagram(key,scene,dx,diagramY,zoom);
   const layer = mapLayer;
   // Keep incoming points attached to the land while the viewport moves.
   // They join the solver only on release, when their new bounds are known.
   if (isMap()) {
-    const incoming = svg('g',{'class':'incoming',fill:'white',stroke:'#192926','stroke-width':1.4},null,layer);
+    const incoming = svg('g',{'class':'incoming',fill:'white',stroke:'var(--ink)','stroke-width':1.4},null,layer);
     const visible = new Set(points.map(p=>p.id));
     for (const c of earth.cities) {
       if (!visible.has(c.id)) svg('circle',{
@@ -233,7 +216,7 @@ function draw(scene, dx, base, affected, gains) {
       const d='M'+p.x+' '+p.y+'L'+endX+' '+endY;
       const link=svg('g',{},null,connectors);
       if (long) svg('path',{d,stroke:'white','stroke-width':3,opacity:.8},null,link);
-      svg('path',{d,class:long?'leader':'stub',stroke:pinned?'#3755a3':long?'#177562':'#398b77',
+      svg('path',{d,class:long?'leader':'stub',stroke:pinned?'var(--pinned)':long?'#4879bf':'#769aca',
         'stroke-width':long?1.4:1},null,link);
       const conflict = affected?.has(p.id);
       let item=captions.get(p.id);
@@ -255,9 +238,9 @@ function draw(scene, dx, base, affected, gains) {
       group.setAttribute('class',cls);
       title.textContent=(canLock()?(pinned?'解锁 ':'锁定 '):'')+p.text+' · '+label.anchor+' / '+(label.gap??6)+' px';
       attributes(rect,{x:x+.5,y:y+.5,
-        class:conflict?'over-feature':'label',fill:pinned?'#374e94':selected?'#16765f':conflict?'#fff2dd':extra?'#d6f7e8':'white',
-        stroke:conflict?'#c26821':pinned?'#283f84':selected?'#104a3d':extra?'#23836a':'#c4d6cf','stroke-width':conflict?1.5:.75});
-      attributes(text,{x:x+w/2,y:y+h/2,fill:pinned||selected?'white':'#1b3931'});
+        class:conflict?'over-feature':'label',fill:pinned?'var(--pinned)':selected?'var(--accent)':conflict?'#fff2dd':extra?'#d6f7e8':'white',
+        stroke:conflict?'#c26821':pinned?'#283f84':selected?'var(--link)':extra?'#23836a':'#b9c9da','stroke-width':conflict?1.5:.75});
+      attributes(text,{x:x+w/2,y:y+h/2,fill:pinned||selected?'white':'#203653'});
       // Never retain an old, now-invalid box. Only new arrivals fade in.
       if (item.start!==null && (!fade || pinned || selected || now-item.start>=180)) item.start=null;
       if (item.start!==null) {
@@ -268,9 +251,9 @@ function draw(scene, dx, base, affected, gains) {
         }
       }
     }
-    if (selected) svg('circle',{cx:p.x,cy:p.y,r:7,fill:'none',stroke:'#16765f','stroke-width':2},null,layer);
-    const marker = svg('circle',{cx:p.x,cy:p.y,r:3.4,fill:!label?'white':pinned?'#374e94':'#16765f',
-      stroke:pinned&&!label?'#c26821':label?'white':'#192926','stroke-width':1.4},null,layer);
+    if (selected) svg('circle',{cx:p.x,cy:p.y,r:7,fill:'none',stroke:'var(--accent)','stroke-width':2},null,layer);
+    const marker = svg('circle',{cx:p.x,cy:p.y,r:3.4,fill:!label?'white':pinned?'var(--pinned)':'var(--accent)',
+      stroke:pinned&&!label?'#c26821':label?'white':'var(--ink)','stroke-width':1.4},null,layer);
     const city = isMap() && cities.get(p.id);
     const name = city ? p.text+(city.en?' · '+city.en:'')+' · '+city.coordinates.join(', ') : p.text;
     svg('title',{},name+' · '+(label?.anchor || hidden.get(p.id)),marker);
