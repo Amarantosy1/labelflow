@@ -5,187 +5,29 @@
 <title>LabelFlow · 地图标注实验室</title>
 <meta name="description" content="用真实城市坐标体验 MoonBit 自动标注。缩放、平移、切换布局策略，比较标签碰撞与方向稳定性。">
 <style>
-*{box-sizing:border-box}
-:root{--ink:#192926;--jade:#16765f;--muted:#566762;--line:#d9e1de;--wash:#ecf5f1;--mono:"Geist Mono",Menlo,monospace}
-body{margin:0;background:#f4f7f6;color:var(--ink);font:15px/1.5 Geist,"PingFang SC","Microsoft YaHei",sans-serif}
-header{border-bottom:1px solid var(--line);background:white}
-main,header>div,footer{width:min(1220px,94%);margin:auto}
-header>div,.row,nav,footer,.legend{display:flex;align-items:center;justify-content:space-between;gap:12px}
-header>div{min-height:76px}
-strong{letter-spacing:-1px;font-size:25px}
-small,footer,.legend,.hint{color:var(--muted);font-size:14px}
-button,select{border:1px solid var(--line);background:white;border-radius:8px;min-height:44px;cursor:pointer;padding:0 15px;font:inherit;font-weight:550;color:inherit;transition:background .15s,transform .15s}
-button:hover,select:hover{background:var(--wash)}
-button:active{transform:translateY(1px)}
-button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #27997b;outline-offset:3px}
-#download{color:white;background:var(--jade);border:0;display:flex;align-items:center;gap:9px}
-#download:hover{background:#115d4b}
-main{display:grid;grid-template-columns:minmax(0,1fr) 318px;gap:24px;align-items:start;margin-block:28px}
-section,aside{background:white;border:1px solid var(--line);border-radius:15px;min-width:0;overflow:hidden}
-nav{padding:14px 18px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
-nav div{display:flex;gap:4px}
-nav button{border:0;color:var(--muted)}
-button[aria-pressed=true]{background:var(--wash);color:#12634e}
-#plot{display:block;width:100%;touch-action:pan-y;cursor:grab;user-select:none}
-#plot:active{cursor:grabbing}
-.legend{border-top:1px solid var(--line);padding:16px 22px;justify-content:start;flex-wrap:wrap;gap:10px 24px}
-.legend span{display:flex;align-items:center;gap:7px}
-i{width:10px;height:10px;background:var(--jade);border-radius:50%;display:inline-block}
-i.empty{background:white;border:2px solid var(--ink)}
-i.zone{border-radius:1px;width:16px;height:12px;border:1px solid #9baea9;background:repeating-linear-gradient(-45deg,#dee6e4,#dee6e4 2px,white 2px,white 4px)}
-aside>div{padding:20px 22px;border-bottom:1px solid var(--line)}
-aside>div:last-child{border:0}
-h1,h2,p{margin:0}h1,h2{font-size:16px}
-#visible{font:600 38px/1.2 var(--mono);color:var(--jade);letter-spacing:-2px}
-#total,output{font:14px var(--mono);color:var(--muted)}
-.bar{height:7px;margin:14px 0;border-radius:10px;background:#e4ebe8;overflow:hidden}
-#fill{height:100%;background:var(--jade)}
-select{width:100%;margin:10px 0 5px}
-label{min-height:44px;display:flex;gap:8px;align-items:center}
-input{accent-color:var(--jade);margin:0;cursor:pointer}
-input[type=checkbox]{width:18px;height:18px}
-input[type=range]{width:100%;height:44px}
-#play{flex:1;color:var(--jade)}
-#list{margin:10px 0 0;padding:0;list-style:none;max-height:144px;overflow:auto}
-li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:14px}
-li:has(button){align-items:center;padding:0}
-li button{padding:0 2px;border:none;color:var(--jade)}
-li span{color:var(--muted)}
-#status{margin-top:10px;min-height:21px}
-footer{margin-bottom:28px;flex-wrap:wrap}
-a{color:var(--jade)}
-#help{padding:12px 22px;background:#fafcfb;border-top:1px solid var(--line)}
-@media(max-width:960px){main{grid-template-columns:minmax(0,1fr) 268px;gap:12px}aside>div{padding:16px}nav{padding:12px}nav button{padding:0 10px}}
-@media(max-width:767px){main{grid-template-columns:1fr;margin-block:14px}header small,nav small{display:none}header>div{min-height:66px}nav div{flex:1}nav button{flex:1;padding:0 3px;font-size:14px}#download{padding:0 10px;font-size:14px}.legend{gap:12px;padding:12px}.legend span{gap:4px}#help{padding:10px 12px}}
-[hidden]{display:none!important}
-#plot.map{touch-action:none;overflow:hidden;-webkit-user-select:none}
-#plot:focus:not(:focus-visible){outline:none}
-#plot:not(.dragging) .incoming{display:none}
-#plot.dragging .map-layer{pointer-events:none}
-#tools{display:flex;gap:8px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}
-#tools select{margin:0;width:155px}
-#tools button:disabled{opacity:.45;cursor:default}
-#tools button{min-width:44px;padding:0 10px}
-#tools output{min-width:52px;text-align:center}
-#loc{margin-left:auto;color:var(--muted);font:13px var(--mono)}
-#credit{margin-left:auto;font-size:12px}
-.legend{gap:8px 16px;padding:12px 16px;font-size:13px}
-#features{display:flex;align-items:center;gap:12px}
-i.river,i.rail{width:18px;height:0;border-radius:0;background:none;border-top:2px solid #58a8ca}
-i.rail{border-top:2px dashed #bc916c}
-.airport{font-size:17px;color:#735498}
-#plot .pin{cursor:pointer}
-#plot:focus-visible{outline:2px solid var(--jade);outline-offset:-3px}
-@media(max-width:1060px){#loc,nav small{display:none}}
-@media(max-width:767px){
-  #tools{gap:4px;padding:8px}
-  #tools select{flex:1;min-width:0;padding:0 4px}
-  #tools output{min-width:42px;font-size:13px}
-  #tools button{padding:0 6px;font-size:14px;white-space:nowrap}
-  #credit{margin-left:0}
-  nav{padding:8px}
-  nav button{font-size:13px;white-space:nowrap}
-}
-.actions{display:flex;gap:8px}
-#import{color:var(--jade)}
-dialog{width:min(540px,94%);padding:22px;border:1px solid var(--line);border-radius:16px;color:var(--ink);box-shadow:0 18px 60px #12282222}
-dialog::backdrop{background:#12282266}
-dialog h2{font-size:20px}
-dialog p{margin:8px 0 14px}
-dialog input,textarea{display:block;width:100%;min-width:0;font:14px var(--mono);border:1px solid var(--line);padding:10px;border-radius:8px;color:inherit;background:#fafcfb}
-dialog input[type=text],textarea{cursor:text}
-textarea{resize:vertical;height:clamp(90px,22vh,190px);white-space:pre}
-dialog .row{margin-top:10px}
-#example{border:none;color:var(--jade);font-size:14px;padding:0 4px}
-#apply{background:var(--jade);color:white}
-#problem{color:#993318;overflow-wrap:anywhere}
-li button{overflow-wrap:anywhere;text-align:left;min-width:0}
-li span{flex:none}
-nav div{flex-wrap:wrap}
-@media(max-width:520px){
-  header>div,header .row,.actions{gap:6px}
-  header svg{display:none}
-  strong{font-size:20px}
-  #import,#download{padding:0 8px;font-size:13px}
-  nav div{gap:0}
-  nav button{padding:0 2px}
-  dialog{padding:16px}
-}
-#protection{padding-block:16px}
-#protection .row{flex-wrap:wrap;gap:4px}
-#impact{font:600 14px var(--mono);color:var(--jade)}
-#impact.warn{color:#a55215}
-#protection p{font-size:13px}
-#switch{border:1px solid var(--line);border-radius:8px;display:flex;margin-block:10px 6px;padding:3px;gap:2px}
-#switch button{border:none;border-radius:6px;padding:0 6px;font-size:14px;min-height:38px;flex:1;white-space:nowrap}
-#switch button[aria-pressed=true]{background:var(--jade);color:white}
-#switch button:first-child{flex:.6}
-#focusName{padding:8px 16px;border-top:1px solid var(--line);font-weight:600;color:var(--jade);overflow-wrap:anywhere}
-section>#protection{padding:12px 16px;border-top:1px solid var(--line)}
-#loc{font-family:inherit;white-space:nowrap}
-@media(min-width:1061px){#focusName{display:none}}
-@media(max-width:767px){
-  .legend{padding:10px 12px;gap:8px 12px}
-  #features{gap:8px}
-  #switch button{min-height:42px}
-}
-#lockbar{display:flex;align-items:center;gap:9px;padding:4px 16px;background:#f8fafc;color:#43596b;font-size:13px;min-height:42px;border-bottom:1px solid var(--line)}
-#lockbar>*{flex:none}
-#lockbar button{font-size:13px;color:#344c97;padding:0 8px;min-height:32px;white-space:nowrap;border:0;background:#e9eefc}
-#lockbar button:hover{background:#d4def7}
-#lockbar #locked{display:flex;align-items:center;gap:6px;flex:1;min-width:0;overflow-x:auto}
-#locked button{max-width:155px;overflow:hidden;text-overflow:ellipsis;flex:none}
-#locked button.blocked{background:#ffefd9;color:#9d4911}
-#locked button.away{color:#566762;background:#e7ecec}
-#lockbar #clearLocks{background:transparent;padding:0}
-#density{color:var(--jade);margin-top:9px;font-size:13px}
-#density.gains::before{content:"";display:inline-block;width:11px;height:11px;background:#d6f7e8;border:1px solid #23836a;border-radius:3px;margin-right:6px;vertical-align:-1px}
-#comparison{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:8px 0}
-#comparison button{min-width:0;padding:8px 2px;line-height:1.6;font-size:14px}
-#comparison button[aria-pressed=true]{border-color:var(--jade)}
-#comparison span{display:block;font:500 13px/1.6 var(--mono);white-space:nowrap}
-#plot .lockable{cursor:pointer}
-#plot .lockable:hover rect{stroke:#3755a3;stroke-width:1.75}
-li button.reserve{flex:none;color:#3755a3;margin-left:auto}
-@media(max-width:767px){
-  #lockbar{padding:4px 8px;gap:5px;font-size:12px}
-  #lockbar button{font-size:12px;padding:0 5px}
-  #locked button{max-width:110px}
-}
-#plot{touch-action:none;overflow:hidden}
-@keyframes label-in{0%,32%{opacity:0}100%{opacity:1}}
-@media(prefers-reduced-motion:no-preference){
- #plot .entering{animation:label-in 180ms linear both}
-}
-#motion{border-top:1px solid var(--line);padding:14px 20px}
-#motion .row{flex-wrap:wrap;gap:8px}
-#motion select{width:auto;margin:0;padding:0 8px}
-#motion #play{background:var(--jade);color:white;white-space:nowrap}
-#frames{font-weight:400;margin-left:5px}
-#motion table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
-#motion th{font-weight:500;color:var(--muted)}
-#motion th,#motion td{padding:6px 10px;text-align:right}
-#motion th:first-child{text-align:left}
-#motion td{font:500 14px var(--mono)}
-#motion #currentStats{background:var(--wash);color:var(--jade)}
-#motion details{font-size:13px;color:var(--muted);margin-top:6px}
-#motion summary{cursor:pointer;width:fit-content;color:var(--jade)}
-#reset{width:100%;font-size:14px}
-@media(max-width:767px){
- #motion{padding:12px}
- #motion th,#motion td{padding:6px 4px;font-size:12px}
- #motion .actions{width:100%}
- #motion .actions>*{flex:1}
- #status{font-size:12px}
-}
+/* STUDIO_CSS */
 </style>
-<header><div>
-<div class="row"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" fill="#16765f" rx="10"/><path d="M8 25L17 12H28M16 24H27" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/><circle cx="9" cy="24" r="4" fill="white"/></svg><strong>LabelFlow</strong><small>标注实验室</small></div>
-<div class="actions"><button id="import" aria-haspopup="dialog">导入 GeoJSON</button><button id="download"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20"><path d="M10 2v11m-5-5 5 5 5-5M3 13v4h14v-4"/></svg>导出 JSON</button></div>
-</div></header>
+<body>
+<header><div class="shell">
+<h1><svg class="logo" width="34" height="34" viewBox="0 0 36 36" aria-hidden="true">
+<rect width="36" height="36" rx="10" fill="#2761df"/>
+<path d="M8 25 17 11h11M17 24h10" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/>
+<circle cx="8.5" cy="24.5" r="3.5" fill="white"/><circle cx="27" cy="24" r="2.6" fill="#a4e1ff"/>
+</svg>LabelFlow<small>标注实验室</small></h1>
+<nav aria-label="场景">
+<button data-scene="japan" aria-pressed="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15m6-12v15"/></svg>日本城市</button>
+<button data-scene="harbor" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15V8l8-5 8 5v7M9 15v-5h6v5M2 19q2 3 5 0 2 3 5 0 2 3 5 0 2 3 5 0"/></svg>模拟港区</button>
+<button data-scene="scatter" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 14h.01M12 10h.01M12 16h.01M17 6h.01M19 12h.01"/></svg>散点图</button>
+<button data-scene="board" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3"/></svg>电路板</button>
+<button data-scene="custom" aria-pressed="false" id="custom" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6a8 3 0 1 0 16 0 8 3 0 1 0-16 0M4 6v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0"/></svg>我的数据</button>
+</nav>
+<div class="actions">
+<button id="import" aria-label="导入 GeoJSON" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>导入<span>GeoJSON</span></button>
+<button id="download" aria-label="导出 JSON" class="primary"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>导出<span>JSON</span></button>
+</div></div></header>
 <dialog id="importer" aria-labelledby="importTitle">
 <form id="importForm" autocomplete="off">
-<h2 id="importTitle">导入 GeoJSON</h2>
+<div class="row"><h2 id="importTitle"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6a8 3 0 1 0 16 0 8 3 0 1 0-16 0M4 6v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0"/></svg>导入 GeoJSON</h2><button type="button" class="plain" aria-label="关闭" id="closeImport"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 <p class="hint">选择文件或粘贴内容，数据仅在本页处理。支持 WGS84 经纬度的 Point，最多 1,000 个点、2 MiB。</p>
 <label for="file">本地文件</label>
 <input id="file" type="file" accept=".geojson,.json,application/geo+json,application/json">
@@ -194,28 +36,32 @@ li button.reserve{flex:none;color:#3755a3;margin-left:auto}
 <label for="field">标签字段 <small>读取 properties 中的名称</small></label>
 <input id="field" type="text" value="name" required>
 <p id="problem" role="alert"></p>
-<div class="row"><button type="button" id="cancel">取消</button><button id="apply" type="submit">导入并布局</button></div>
+<div class="row"><button type="button" id="cancel">取消</button><button class="primary" id="apply" type="submit">导入并布局</button></div>
 </form>
 </dialog>
-<main>
-<section>
-<nav aria-label="场景"><div><button data-scene="japan" aria-pressed="true">日本城市</button><button data-scene="harbor" aria-pressed="false">模拟港区</button><button data-scene="scatter">散点图</button><button data-scene="board">电路板</button><button id="custom" data-scene="custom" hidden>我的数据</button></div><small id="size"></small></nav>
+<main class="shell">
+<div class="canvas">
+<section aria-label="标注画布">
 <div id="tools">
-<select id="jump" aria-label="定位城市"><option value="">定位城市</option></select>
-<button id="less" aria-label="缩小地图">−</button><output id="level"></output><button id="more" aria-label="放大地图">＋</button>
-<button id="home">初始视图</button><span id="loc"></span>
-</div>
-<div id="lockbar">
-<svg width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.6" aria-hidden="true"><path d="M6 8V6a4 4 0 0 1 8 0v2M10 12v3"/><rect x="3" y="8" width="14" height="10" rx="3"/></svg>
-<span id="lockHint"></span><div id="locked" aria-label="已锁定标签"></div>
-<button id="lockFocus" hidden>锁定当前</button><button id="clearLocks" hidden>全部解锁</button>
+<div class="picker"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v4m0 12v4M2 12h4m12 0h4M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M10 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg><select id="jump" aria-label="定位城市"><option value="">定位城市</option></select></div>
+<div class="zoom">
+<button id="less" aria-label="缩小地图"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><output id="level"></output>
+<button id="more" aria-label="放大地图"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button></div>
+<button id="home" title="初始视图" aria-label="初始视图"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4M9 9h6v6H9z"/></svg><span>初始视图</span></button>
+<span id="loc"></span><span id="size"></span>
+<button id="panel" class="plain" aria-label="收起侧栏" title="收起侧栏" aria-controls="inspector" aria-expanded="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM15 4v16"/></svg></button>
 </div>
 <svg id="plot" tabindex="0" role="img" aria-label="当前布局图"></svg>
 <div class="legend"><span><i></i>已标注</span><span><i class="empty"></i>已隐藏</span><span id="zone"><i class="zone"></i>禁放区</span><span id="features"><span><i class="river"></i>河流</span><span><i class="rail"></i>铁路</span><span><b class="airport" aria-hidden="true">✈</b>机场</span></span><a id="credit" href="https://www.naturalearthdata.com/about/terms-of-use/" target="_blank" rel="noopener">Natural Earth v5.1.2 ↗</a></div>
 <p id="focusName" hidden></p>
-<div id="motion">
-<div class="row"><h2>动态稳定性 <small id="frames"></small></h2>
-<div class="actions"><select aria-label="回放轨迹" id="trajectory"><option value="pan">平移往返</option><option value="zoom">缩放往返</option></select><button id="play">回放 33 帧</button></div></div>
+<div id="lockbar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 1 1 10 0v3M5 10h14v11H5Zm7 4v3"/></svg>
+<span id="lockHint"></span><div id="locked" aria-label="已锁定标签"></div>
+<button id="lockFocus" hidden>锁定当前</button><button id="clearLocks" hidden>全部解锁</button>
+</div>
+</section>
+<section id="motion">
+<div class="row"><h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg>动态稳定性 <small id="frames"></small></h2>
+<div class="actions"><select aria-label="回放轨迹" id="trajectory"><option value="pan">平移往返</option><option value="zoom">缩放往返</option></select><button class="primary" id="play">回放 33 帧</button></div></div>
 <table aria-label="动态布局质量对比">
 <thead><tr><th>布局</th><th>跳变</th><th>闪烁</th><th>显隐</th><th>平均位移</th></tr></thead>
 <tbody><tr id="staticStats"><th>独立</th><td></td><td></td><td></td><td></td></tr>
@@ -223,32 +69,41 @@ li button.reserve{flex:none;color:#3755a3;margin-left:auto}
 </table>
 <p class="hint" id="status"></p>
 <details><summary>指标说明</summary>按相邻两帧共同可见的标签，测量扣除点位移动后的中心位移。达到 12 px 计一次跳变。点位持续在视口内时，显隐记录标签可见性切换，闪烁记录只持续一帧的出现或消失。仅统计布局结果，不计拖动预览与淡入动画。</details>
-</div>
 <p id="help" class="hint">拖动画布或用方向键平移，缩放时保持文字大小和禁放区不变。</p>
 </section>
-<aside>
-<div><div class="row"><h1>可见标签</h1><div><b id="visible"></b> <span id="total"></span></div></div>
-<div class="bar"><div id="fill"></div></div><p class="hint" id="baseline"></p>
+</div>
+<aside id="inspector" aria-label="布局与统计">
+<section class="summary">
+<div class="row">
+<div><h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12ZM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg>可见标签</h2>
+<div class="count"><b id="visible"></b><span id="total"></span></div></div>
+<div class="ring"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"/><circle id="fill" cx="32" cy="32" r="28" pathLength="100"/></svg><output id="coverage" aria-label="可见率"></output></div>
+</div>
+<p class="hint" id="baseline"></p>
 <div id="comparison" role="group" aria-label="切换布局对比" hidden>
 <button data-layout="dense" aria-pressed="false">密集布局<span></span></button>
 <button data-layout="joint" aria-pressed="true">联合换位<span></span></button>
-</div><p id="density" class="hint" hidden></p></div>
-<div id="protection">
-<div class="row"><h2>地物避让</h2><span id="impact" aria-live="polite"></span></div>
+</div><p id="density" class="hint" hidden></p>
+</section>
+<section id="settings">
+<h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M7 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M13 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg><label for="mode">布局策略</label></h2>
+<select id="mode"><option value="right">固定右侧</option><option value="greedy">八方向贪心</option><option value="repair">八方向 + 局部换位</option><option value="dense">密集布局 · 可变距离</option><option value="joint" selected>联合换位 · 最多三个标签</option></select>
+<label class="tracking">稳定跟随点位<input type="checkbox" id="remember" checked></label>
+</section>
+<section id="protection">
+<div class="row"><h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 10 5-10 5L2 8Zm-10 9 10 5 10-5M2 16l10 5 10-5"/></svg>地物避让</h2><span id="impact" aria-live="polite"></span></div>
 <div id="switch" role="group" aria-label="地物避让范围"><button data-protect="off" aria-pressed="false">关闭</button><button data-protect="water" aria-pressed="false">机场与水系</button><button data-protect="all" aria-pressed="true">含铁路</button></div>
 <p id="impactNote" class="hint"></p>
-</div>
-<div><h2><label for="mode" style="min-height:unset">布局策略</label></h2>
-<select id="mode"><option value="right">固定右侧</option><option value="greedy">八方向贪心</option><option value="repair">八方向 + 局部换位</option><option value="dense">密集布局 · 可变距离</option><option value="joint" selected>联合换位 · 最多三个标签</option></select>
-<label><input type="checkbox" id="remember" checked>稳定跟随点位</label>
-</div>
-<div><div class="row"><h2>水平平移</h2><output id="offset" for="pan"></output></div>
+</section>
+<section>
+<div class="row"><h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h20m-5-5 5 5-5 5M7 7l-5 5 5 5"/></svg>水平平移</h2><output id="offset" for="pan"></output></div>
 <input type="range" id="pan" aria-label="水平平移" min="-80" max="80" step="1" value="0">
-<button id="reset">重置视图与统计</button></div>
-<div><div class="row"><h2>隐藏原因</h2><small id="hiddenCount"></small></div><ul id="list"></ul></div>
+<button id="reset"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6m-6 0a9 9 0 1 1 2.5 7"/></svg>重置视图与统计</button>
+</section>
+<section><div class="row"><h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M9 5.5Q16 3 22 12l-3 4m-3 2Q8 22 2 12l3-4m4 2q-1 6 5 5"/></svg>隐藏原因</h2><small id="hiddenCount"></small></div><ul id="list"></ul></section>
 </aside>
 </main>
-<footer><span>MoonBit · 本地计算 · 无需联网</span><a href="https://github.com/Amarantosy1/labelflow">源代码 ↗</a></footer>
+<footer class="shell"><span>MoonBit · 本地计算 · 无需联网</span><a href="https://github.com/Amarantosy1/labelflow"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>源代码 ↗</a></footer>
 <!-- LICENSES -->
 <script type="module">
 import {place,track,place_locked,place_joint_locked,project_geo,import_geojson,protect_features} from "data:text/javascript;base64,ENGINE";
@@ -261,4 +116,5 @@ const atlas = prepareAtlas(ATLAS_DATA);
 /* MOTION_MODULE */
 /* WORKBENCH */
 </script>
+</body>
 </html>

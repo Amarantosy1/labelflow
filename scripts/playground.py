@@ -16,6 +16,7 @@ region = Path("examples/geo/japan.json").read_text(encoding="utf-8").replace("<"
 atlas = Path("examples/geo/atlas.json").read_text(encoding="utf-8").replace("<", r"\u003c")
 sample = Path("examples/stations.geojson").read_text(encoding="utf-8")
 page = (Path("web/index.html").read_text(encoding="utf-8")
+        .replace("/* STUDIO_CSS */", Path("web/studio.css").read_text(encoding="utf-8"))
         .replace("REGION_DATA", region.strip())
         .replace("/* ATLAS_MODULE */", Path("web/atlas.mjs").read_text(encoding="utf-8"))
         .replace("/* MAP_MODULE */", Path("web/map.mjs").read_text(encoding="utf-8"))

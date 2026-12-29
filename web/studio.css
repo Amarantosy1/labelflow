@@ -1,0 +1,226 @@
+/* Design MCP · Studio palette. All assets are inline in the offline build. */
+:root {
+  color-scheme:light;
+  --canvas:#f7f8fa; --surface:#fff; --ink:#171e2a; --muted:#525e70;
+  --accent:#2761df; --link:#2354b8; --tint:#edf3ff; --line:#e1e6ee;
+  --green:#12735a; --mono:"SFMono-Regular",Consolas,monospace;
+  --pad:20px; --gap:18px;
+}
+* {box-sizing:border-box}
+[hidden] {display:none!important}
+body {margin:0; background:var(--canvas); color:var(--ink); font:14px/1.5 "Geist Variable","PingFang SC","Microsoft YaHei",system-ui,sans-serif; font-variant-numeric:tabular-nums}
+h1,h2,p,ul {margin:0}
+small,.hint,footer,#loc,#size,details {color:var(--muted); font-size:13px; font-weight:400}
+a {color:var(--link); text-underline-offset:3px}
+button,input,select,textarea {color:inherit; font:inherit; min-width:0; margin:0}
+button,select {background:var(--surface); border:1px solid #d7dee9; border-radius:8px; min-height:36px; padding:0 12px; font-weight:500}
+button {display:inline-flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap}
+button,select,input,summary {cursor:pointer}
+button:enabled:hover,select:hover {color:var(--link); border-color:#a6bdec; background:var(--tint)}
+button:disabled,input:disabled {opacity:.45; cursor:default}
+button.primary {color:white; border-color:var(--accent); background:var(--accent); box-shadow:0 1px 2px #16347821}
+button.primary:hover:enabled {background:#194fca; color:white; border-color:#194fca}
+button.plain {border:0; width:36px; padding:0; color:var(--muted)}
+:focus-visible {outline:3px solid var(--accent); outline-offset:2px}
+.icon {flex:none; width:18px; height:18px; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.8; fill:none}
+.shell {width:min(1480px,96%); margin-inline:auto}
+.row,.actions,nav,header .shell,h1,h2,#tools,.zoom,.legend,.legend span,#lockbar,#locked,footer,footer a,.tracking,li {display:flex; align-items:center; gap:8px}
+.row,.tracking,header .shell,footer,li {justify-content:space-between}
+.row {flex-wrap:wrap}
+header {background:white; border-bottom:1px solid var(--line)}
+header .shell {min-height:68px; gap:16px}
+h1 {font-size:23px; font-weight:720; letter-spacing:-.9px; line-height:1.25}
+h1 small {letter-spacing:0; padding-left:12px; margin-left:4px; border-left:1px solid #ccd4df; font-size:14px}
+nav {align-self:stretch; gap:4px}
+nav button {height:100%; position:relative; border:0; border-radius:0; color:var(--muted); padding-inline:14px; gap:8px}
+nav button:hover:enabled {background:var(--canvas)}
+nav button[aria-pressed=true] {color:var(--accent); font-weight:650}
+nav button[aria-pressed=true]::after {content:""; position:absolute; inset:auto 6px -1px; height:3px; border-radius:4px 4px 0 0; background:currentColor}
+nav button:focus-visible {outline-offset:-4px}
+header .actions button {min-height:38px}
+header .actions span {margin-left:-2px}
+main {display:grid; grid-template-columns:minmax(0,1fr) clamp(316px,25vw,370px); align-items:start; gap:var(--gap); margin-block:20px}
+main:has(#inspector[hidden]) {grid-template-columns:1fr}
+.canvas,aside {min-width:0; display:grid; gap:var(--gap)}
+.canvas>section,aside>section,dialog {background:white; min-width:0; border:1px solid var(--line); border-radius:14px; box-shadow:0 2px 4px #1c355006,0 1px 2px #1c355004}
+.canvas>section {overflow:hidden}
+aside {gap:12px}
+aside>section,#motion {padding:16px var(--pad)}
+h2 {font-size:15px; font-weight:640}
+h2 .icon {color:var(--accent)}
+
+/* Keep controls outside the collision-tested SVG bounds. */
+#tools {padding:11px 16px; border-bottom:1px solid var(--line)}
+.picker {position:relative; width:160px; min-width:0}
+.picker:has([hidden]) {display:none}
+.picker .icon {position:absolute; top:50%; transform:translateY(-50%); left:10px; pointer-events:none; color:var(--muted)}
+#jump {padding:0 5px 0 32px; width:100%; text-overflow:ellipsis}
+.zoom {border:1px solid #d7dee9; border-radius:8px; gap:0; flex:none}
+.zoom button {padding:0; width:35px; border:0; min-height:34px}
+#level {font:600 13px var(--mono); text-align:center; width:52px}
+#loc {margin-left:auto; text-align:right}
+#size {font:12px var(--mono); border-left:1px solid var(--line); padding-left:12px; margin-left:4px}
+#panel[aria-expanded=false] {background:var(--tint); color:var(--link)}
+#plot {display:block; width:100%; overflow:hidden; touch-action:none; cursor:grab; -webkit-user-select:none; user-select:none}
+#plot:active {cursor:grabbing}
+#plot:focus-visible {outline-offset:-3px}
+#plot:focus:not(:focus-visible) {outline:none}
+#plot:not(.dragging) .incoming {display:none}
+#plot.dragging .map-layer {pointer-events:none}
+#plot .lockable,#plot .pin {cursor:pointer}
+#plot .lockable:hover rect {stroke:var(--accent); stroke-width:1.75}
+@keyframes label-in {0%,32%{opacity:0}100%{opacity:1}}
+@media(prefers-reduced-motion:no-preference) {
+  #plot .entering {animation:label-in 180ms linear both}
+  button {transition:color .14s,background-color .14s,border-color .14s}
+}
+.legend,#focusName,#lockbar,.canvas #protection {border-top:1px solid var(--line); padding:11px 16px; font-size:13px; color:var(--muted)}
+.legend {gap:8px 18px; flex-wrap:wrap}
+.legend span {gap:6px}
+.legend #features {gap:14px}
+i {width:9px; height:9px; border-radius:50%; background:var(--green)}
+i.empty {background:white; border:2px solid var(--ink)}
+i.zone {border-radius:2px; width:16px; height:12px; border:1px solid #9baea9; background:repeating-linear-gradient(-45deg,#dee6e4,#dee6e4 2px,white 2px,white 4px)}
+i.river,i.rail {width:18px; height:0; border-radius:0; background:none; border-top:2px solid #58a8ca}
+i.rail {border-top:2px dashed #bc916c}
+.airport {font-size:16px; color:#735498}
+#credit {margin-left:auto; font-size:12px; color:inherit}
+#focusName {color:var(--link); overflow-wrap:anywhere}
+#lockbar {background:#f9fbff; padding-block:6px; min-height:40px}
+#lockbar>* {flex:none}
+#lockbar .icon {width:15px}
+#lockbar button {color:var(--link); border:none; font-size:13px; background:var(--tint); padding:0 8px; min-height:30px}
+#lockbar button:hover {background:#dce9ff}
+#lockbar #locked {flex:1; min-width:0; overflow-x:auto; gap:5px}
+#locked button {display:block; flex:none; max-width:155px; overflow:hidden; text-overflow:ellipsis}
+#locked button.blocked {background:#ffefd9; color:#9d4911}
+#locked button.away {background:#ebeff5; color:var(--muted)}
+#lockbar #clearLocks {padding:0; background:transparent}
+
+/* Inspector */
+.count {display:flex; align-items:baseline; gap:8px; margin-top:3px}
+#visible {font:650 40px/1.15 system-ui,sans-serif; letter-spacing:-1.8px}
+#total {font-size:18px; color:var(--muted)}
+.ring {display:grid; place-items:center; width:68px}
+.ring>* {grid-area:1/1}
+.ring svg {width:100%; transform:rotate(-90deg); fill:none; stroke:#e9effa; stroke-width:5}
+#fill {stroke:var(--accent); stroke-linecap:round}
+#coverage {color:var(--link); font-weight:650}
+#baseline {margin:12px 0 0}
+#comparison {display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px}
+#comparison button {flex-direction:column; gap:2px; padding:8px 2px}
+#comparison button[aria-pressed=true] {border-color:var(--accent); color:var(--link); background:var(--tint); font-weight:650}
+#comparison span {font:500 13px/1.5 var(--mono)}
+#density {margin-top:10px}
+#density.gains {color:var(--green)}
+#density.gains::before {content:""; display:inline-block; vertical-align:-1px; margin-right:6px; width:10px; height:10px; background:#d6f7e8; border:1px solid #23836a; border-radius:3px}
+#mode {margin:12px 0; width:100%; min-height:38px}
+.tracking {cursor:pointer; min-height:26px}
+#remember {appearance:none; width:36px; height:21px; border-radius:15px; padding:3px; background:#8a95a7}
+#remember::before {content:""; display:block; background:white; width:15px; height:15px; border-radius:50%}
+#remember:checked:enabled {background:var(--accent)}
+#remember:checked:enabled::before {margin-left:auto}
+#impact {font-size:13px; font-weight:600; color:var(--green); background:#e6f7f0; border-radius:5px; padding:2px 7px}
+#impact.warn {color:#954307; background:#fff1dc}
+#switch {display:flex; margin:12px 0 8px; padding:3px; border-radius:9px; background:#f0f3f8; gap:2px}
+#switch button {flex:1; padding:0 5px; font-size:13px; color:var(--muted); min-height:32px; border:none; border-radius:6px; background:transparent}
+#switch button:first-child {flex:.65}
+#switch button[aria-pressed=true] {color:var(--link); background:white; box-shadow:0 1px 4px #17264820; font-weight:650}
+#switch button:hover {color:var(--accent)}
+#offset,#hiddenCount,#frames {font:13px var(--mono); color:var(--muted)}
+#pan {width:100%; accent-color:var(--accent); min-height:34px; margin:2px 0 6px}
+#reset {width:100%}
+#list {list-style:none; padding:0; overflow:auto; max-height:170px; color:var(--muted); margin-top:8px; font-size:13px}
+li {padding:4px 0}
+li:has(button) {padding:0}
+li button {border:none; padding:0 2px; color:var(--link); font-size:14px; white-space:normal; text-align:left; overflow-wrap:anywhere}
+li button.reserve {flex:none; margin-left:auto; font-size:13px}
+li span {flex:none}
+
+/* Evaluation, import and offline attribution */
+#play::before {content:""; border:5px solid transparent; border-left:8px solid currentColor; border-right:0}
+#play.playing::before {border:none; background:currentColor; width:9px; height:9px}
+table {width:100%; border-collapse:collapse; margin:12px 0}
+th,td {padding:7px 10px; text-align:right; font-size:13px}
+th {font-weight:500; color:var(--muted)}
+th:first-child {text-align:left}
+td {font:14px var(--mono)}
+thead {border-bottom:1px solid var(--line)}
+#currentStats,#currentStats th {background:var(--tint); color:var(--link)}
+details {margin-top:6px}
+summary {color:var(--link); width:fit-content}
+#help {border-top:1px solid var(--line); margin-top:14px; padding-top:12px}
+footer {padding-bottom:20px}
+footer a {text-decoration:none}
+footer span::before {content:""; display:inline-block; width:7px; height:7px; background:#19a57e; border-radius:50%; margin-right:8px}
+dialog {padding:22px; color:inherit; width:min(94%,520px); box-shadow:0 20px 80px #0e22442b}
+dialog::backdrop {background:#0c1c3c66}
+dialog h2 {font-size:19px}
+dialog label {font-weight:600; display:block; margin:10px 0 6px}
+dialog input,textarea {display:block; width:100%; font:14px var(--mono); border:1px solid #d7dee9; padding:10px; border-radius:8px; background:var(--canvas)}
+dialog input[type=text],textarea {cursor:text}
+textarea {resize:vertical; height:clamp(90px,22vh,190px); white-space:pre}
+dialog .row:last-child {margin-top:18px; justify-content:flex-end}
+#example {border:none; padding:0 4px; color:var(--link)}
+#problem {color:#a33816; overflow-wrap:anywhere; margin-top:8px}
+
+@media(max-width:1150px) {
+  :root {--pad:16px; --gap:12px}
+  h1 small,#size {display:none}
+  nav button {padding:0 9px}
+}
+@media(max-width:1000px) {
+  header .actions span,#loc {display:none}
+  #panel {margin-left:auto}
+  #home span {display:none}
+  #home {width:36px; padding:0}
+  main {grid-template-columns:minmax(0,1fr) 290px}
+  #tools {padding:10px; gap:6px}
+  #comparison span {font-size:12px}
+  #switch button {padding:0 2px}
+  .legend {gap:8px 10px}
+  .legend #features {gap:8px}
+  .legend #credit {margin:0}
+}
+@media(max-width:900px) {
+  nav button {padding-inline:8px; font-size:13px}
+  nav .icon {display:none}
+}
+@media(max-width:767px) {
+  :root {--pad:14px}
+  .shell {width:calc(100% - 24px)}
+  header .shell {flex-wrap:wrap; padding-top:10px; gap:6px}
+  h1 {font-size:20px; gap:6px}
+  .logo {width:29px; height:29px}
+  .actions {gap:6px}
+  header .actions button {padding:0 9px; min-height:38px}
+  nav {order:3; width:100%; flex-wrap:wrap; gap:0}
+  nav button {min-height:44px; flex:1; padding:0 2px}
+  main {grid-template-columns:minmax(0,1fr); margin-block:12px}
+  #panel {display:none}
+  .picker {flex:1}
+  #tools {padding:8px}
+  #tools button,#jump,#mode,#motion button,#motion select,#switch button {min-height:40px}
+  #jump {padding-left:8px}
+  .picker .icon {display:none}
+  #home,.zoom button {width:38px}
+  #level {width:44px}
+  #switch {margin:8px 0}
+  #motion .actions {width:100%}
+  #motion .actions>* {flex:1}
+  th,td {font-size:12px; padding:6px 3px}
+  #status,#help,footer {font-size:12px}
+  #lockbar {padding:6px 9px; gap:5px; font-size:12px}
+  #lockbar button {font-size:12px; padding:0 5px; min-height:34px}
+  #locked button {max-width:110px}
+  .canvas #protection,.legend {padding:10px 12px}
+  .legend {font-size:12px}
+  .legend span {gap:4px}
+  dialog {padding:16px}
+}
+@media(max-width:370px) {
+  header .actions button {gap:3px; padding:0 7px; font-size:13px}
+  nav button {font-size:12px}
+  #lockbar .icon {display:none}
+  #jump {font-size:13px; padding-left:3px}
+}

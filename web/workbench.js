@@ -53,13 +53,26 @@ $('jump').onchange = () => locate($('jump').value);
 $('less').onclick = () => setZoom(zoom/1.5);
 $('more').onclick = () => setZoom(zoom*1.5);
 $('home').onclick = () => reset();
-function positionProtection() {
+// Expanding the canvas changes its CSS scale only. Keep the logical camera,
+// history and pins intact. Mobile always keeps all controls in reading order.
+let collapsed=false;
+function positionPanels() {
+  const hide=collapsed && !mobile.matches;
+  $('inspector').hidden=hide;
+  $('panel').setAttribute('aria-expanded',String(!hide));
+  $('panel').title=hide?'展开侧栏':'收起侧栏';
+  $('panel').setAttribute('aria-label',$('panel').title);
   if (mobile.matches) plot.after($('protection'));
-  else $('baseline').parentElement.after($('protection'));
+  else $('settings').after($('protection'));
 }
-positionProtection();
+positionPanels();
+$('panel').onclick=()=>{
+  cancelDrag();
+  collapsed=!collapsed;
+  positionPanels();
+};
 mobile.onchange = () => {
-  positionProtection();
+  positionPanels();
   if (isMap()) reset();
 };
 function geography(v,base) {
@@ -385,7 +398,9 @@ function render(resetHistory = false) {
   $('size').textContent = scene.width + ' × ' + scene.height + ' px';
   $('visible').textContent = plan.visible;
   $('total').textContent = '/ ' + plan.total;
-  $('fill').style.width = (100*plan.visible/Math.max(plan.total,1)) + '%';
+  const percent=100*plan.visible/Math.max(plan.total,1);
+  $('fill').setAttribute('stroke-dasharray',percent+' 100');
+  $('coverage').textContent=plan.total?Math.round(percent)+'%':'—';
   $('hiddenCount').textContent = plan.hidden.length + ' 个';
   $('list').replaceChildren();
   const names = new Map(points.map(p => [p.id,p.text]));
@@ -418,6 +433,7 @@ function render(resetHistory = false) {
 function stop() {
   clearInterval(timer);
   timer = null;
+  $('play').classList.remove('playing');
   $('play').textContent = '回放 33 帧';
 }
 function reset() {
@@ -481,6 +497,7 @@ $('reset').onclick = reset;
 $('play').onclick = () => {
   if (timer) return stop();
   reset();
+  $('play').classList.add('playing');
   $('play').textContent = '停止回放';
   // Reveal a clipped plot once, keeping Stop within reach on short screens.
   const top=plot.getBoundingClientRect().top;
@@ -613,7 +630,7 @@ $('import').onclick = () => {
   stop();
   dialog.showModal();
 };
-$('cancel').onclick = () => dialog.close();
+$('closeImport').onclick = $('cancel').onclick = () => dialog.close();
 dialog.onclose = cancelRead;
 $('example').onclick = () => {
   cancelRead();

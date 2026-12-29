@@ -33,6 +33,8 @@ window.addEventListener('load', () => {
   check(get('plot').nextElementSibling === get('protection'));
   const compare = mode => document.querySelector('[data-layout="'+mode+'"]').click();
   check(get('mode').value==='joint' && get('visible').textContent==='29');
+  check(get('total').textContent==='/ 59' && get('coverage').textContent==='49%' && !get('inspector').hidden);
+  check(get('panel').getBoundingClientRect().width===0);
   check(get('comparison').textContent.includes('29 / 15.7 px'));
   check(get('comparison').textContent.includes('25 / 8.3 px'));
   check(get('comparison').scrollWidth<=get('comparison').clientWidth);
@@ -168,15 +170,45 @@ with tempfile.TemporaryDirectory() as tmp:
     # Desktop Chrome can clamp --window-size to 500px. Test a real narrow viewport.
     drag_tests = Path("web/check-pan.js").read_text(encoding="utf-8")
     inner = page.replace("</html>", "<script>" + drag_tests + "</script>" + probe + "</html>")
-    sample.write_text('<iframe width="360" height="1600" srcdoc="' +
-                      html.escape(inner, quote=True) + '"></iframe>' +
-                      '<script>window.addEventListener("message",e=>{if(e.data==="pass") '
-                      'document.body.dataset.audit="passed"; else document.body.dataset.failure=e.data})</script>', encoding="utf-8")
+    desktop = page.replace("</html>", """<script>
+window.addEventListener('error', e => parent.postMessage('error: ' + e.message, '*'));
+window.addEventListener('load', () => {
+  const get = id => document.getElementById(id);
+  const width = () => get('plot').getBoundingClientRect().width;
+  const initial = width();
+  if (get('coverage').textContent!=='98%' || document.documentElement.scrollWidth>innerWidth)
+    throw Error('desktop coverage or width');
+  get('jump').selectedIndex=1;
+  get('jump').dispatchEvent(new Event('change'));
+  get('lockFocus').click();
+  get('less').click();
+  const frames=get('frames').textContent, label=get('locked').textContent;
+  get('panel').click();
+  if (!get('inspector').hidden || width()<=initial || get('panel').ariaExpanded!=='false')
+    throw Error('canvas expansion');
+  get('panel').click();
+  if (width()!==initial || !label || get('locked').textContent!==label ||
+      get('frames').textContent!==frames || get('panel').ariaExpanded!=='true')
+    throw Error('panel lost camera history or lock');
+  get('import').click();
+  get('closeImport').click();
+  if (get('importer').open) throw Error('import close');
+  parent.postMessage('desktop','*');
+});
+</script></html>""")
+    sample.write_text('<script>window.addEventListener("message",e=>{'
+                      'if(e.data==="pass") document.body.dataset.audit="passed"; '
+                      'else if(e.data==="desktop") document.body.dataset.desktop="passed"; '
+                      'else document.body.dataset.failure=e.data})</script>' +
+                      '<iframe width="360" height="1600" srcdoc="' + html.escape(inner, quote=True) +
+                      '"></iframe><iframe width="1280" height="1280" srcdoc="' +
+                      html.escape(desktop, quote=True) + '"></iframe>', encoding="utf-8")
     proc = subprocess.run([chrome, "--headless", "--disable-background-networking",
                            "--no-first-run", "--disable-sync", f"--user-data-dir={tmp}/profile",
                            "--window-size=390,980", "--virtual-time-budget=12000",
                            "--dump-dom", sample.as_uri()], capture_output=True, timeout=45)
-    if proc.returncode or b'data-audit="passed"' not in proc.stdout:
+    if (proc.returncode or b'data-audit="passed"' not in proc.stdout or
+            b'data-desktop="passed"' not in proc.stdout or b'data-failure="' in proc.stdout):
         failure = proc.stdout.split(b'data-failure="',1)
         detail = failure[1].split(b'"',1)[0] if len(failure)>1 else proc.stderr[-700:]
         raise RuntimeError("HTML smoke test failed. " + detail.decode(errors="replace"))
@@ -186,7 +218,7 @@ with tempfile.TemporaryDirectory() as tmp:
         output = Path(tmp) / "japan.png"
         subprocess.run([chrome, "--headless", "--disable-background-networking",
                         "--no-first-run", "--disable-sync", f"--user-data-dir={tmp}/profile",
-                        "--window-size=1340,1310", "--force-device-scale-factor=1",
+                        "--window-size=1340,1190", "--force-device-scale-factor=1",
                         "--hide-scrollbars", "--virtual-time-budget=1500",
                         f"--screenshot={output}", Path("_build/LabelFlow.html").resolve().as_uri()],
                        check=True, timeout=45, capture_output=True)
