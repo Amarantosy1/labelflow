@@ -117,9 +117,17 @@ window.addEventListener('load', () => {
   select('custom');
   check(get('jump').options.length === 2 && get('level').textContent === '100%');
   select('harbor');
-  check(get('tools').hidden && get('protection').hidden && get('visible').textContent === '22');
+  check(!get('tools').hidden && get('jump').hidden && get('protection').hidden && get('visible').textContent === '22');
   select('board');
   check(get('visible').textContent === '6');
+  check(get('frames').textContent==='1 帧');
+  check(get('motion').scrollWidth<=get('motion').clientWidth);
+  get('more').click();
+  check(get('level').textContent==='150%' && get('frames').textContent==='2 帧');
+  get('plot').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown'}));
+  check(get('frames').textContent==='3 帧');
+  get('home').click();
+  check(get('visible').textContent==='6' && get('level').textContent==='100%');
   select('scatter');
   check(get('visible').textContent === '16');
   get('mode').value = 'greedy';
@@ -130,11 +138,23 @@ window.addEventListener('load', () => {
   select('harbor');
   get('play').click();
   setTimeout(() => {
-    check(get('status').textContent.includes('9/702'));
+    check(get('status').textContent.includes('5/702'));
     check(get('status').textContent.includes('18/702'));
     check(get('pan').value === '0');
-    parent.postMessage('pass','*');
-  }, 5200);
+    check(get('currentStats').cells[1].textContent==='5');
+    check(get('frames').textContent==='33 帧');
+    select('scatter');
+    get('trajectory').value='zoom';
+    get('trajectory').dispatchEvent(new Event('change'));
+    get('play').click();
+    setTimeout(()=>{
+      check(get('currentStats').cells[1].textContent==='9');
+      check(get('staticStats').cells[1].textContent==='50');
+      check(get('level').textContent==='100%');
+      check(get('frames').textContent==='33 帧');
+      parent.postMessage('pass','*');
+    },5100);
+  }, 5100);
 });
 </script>
 """
@@ -149,19 +169,19 @@ with tempfile.TemporaryDirectory() as tmp:
                       'document.body.dataset.audit="passed"; else document.body.dataset.failure=e.data})</script>', encoding="utf-8")
     proc = subprocess.run([chrome, "--headless", "--disable-background-networking",
                            "--no-first-run", "--disable-sync", f"--user-data-dir={tmp}/profile",
-                           "--window-size=390,980", "--virtual-time-budget=6500",
+                           "--window-size=390,980", "--virtual-time-budget=12000",
                            "--dump-dom", sample.as_uri()], capture_output=True, timeout=45)
     if proc.returncode or b'data-audit="passed"' not in proc.stdout:
         failure = proc.stdout.split(b'data-failure="',1)
         detail = failure[1].split(b'"',1)[0] if len(failure)>1 else proc.stderr[-700:]
         raise RuntimeError("HTML smoke test failed. " + detail.decode(errors="replace"))
-    print("Chrome: responsive viewport, drag gestures, leaders, locks, GeoJSON, scenes, strategy switch and 33-frame replay passed")
+    print("Chrome: responsive viewport, drag gestures, leaders, locks, GeoJSON, scenes, strategy switch and 33-frame pan/zoom replays passed")
 
     if args.preview:
         output = Path(tmp) / "japan.png"
         subprocess.run([chrome, "--headless", "--disable-background-networking",
                         "--no-first-run", "--disable-sync", f"--user-data-dir={tmp}/profile",
-                        "--window-size=1340,1100", "--force-device-scale-factor=1",
+                        "--window-size=1340,1310", "--force-device-scale-factor=1",
                         "--hide-scrollbars", "--virtual-time-budget=1500",
                         f"--screenshot={output}", Path("_build/LabelFlow.html").resolve().as_uri()],
                        check=True, timeout=45, capture_output=True)

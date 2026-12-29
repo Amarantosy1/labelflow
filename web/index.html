@@ -152,6 +152,28 @@ li button.reserve{flex:none;color:#3755a3;margin-left:auto}
   #lockbar button{font-size:12px;padding:0 5px}
   #locked button{max-width:110px}
 }
+#plot{touch-action:none;overflow:hidden}
+#motion{border-top:1px solid var(--line);padding:14px 20px}
+#motion .row{flex-wrap:wrap;gap:8px}
+#motion select{width:auto;margin:0;padding:0 8px}
+#motion #play{background:var(--jade);color:white;white-space:nowrap}
+#frames{font-weight:400;margin-left:5px}
+#motion table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+#motion th{font-weight:500;color:var(--muted)}
+#motion th,#motion td{padding:6px 10px;text-align:right}
+#motion th:first-child{text-align:left}
+#motion td{font:500 14px var(--mono)}
+#motion #currentStats{background:var(--wash);color:var(--jade)}
+#motion details{font-size:13px;color:var(--muted);margin-top:6px}
+#motion summary{cursor:pointer;width:fit-content;color:var(--jade)}
+#reset{width:100%;font-size:14px}
+@media(max-width:767px){
+ #motion{padding:12px}
+ #motion th,#motion td{padding:6px 4px;font-size:12px}
+ #motion .actions{width:100%}
+ #motion .actions>*{flex:1}
+ #status{font-size:12px}
+}
 </style>
 <header><div>
 <div class="row"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" fill="#16765f" rx="10"/><path d="M8 25L17 12H28M16 24H27" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/><circle cx="9" cy="24" r="4" fill="white"/></svg><strong>LabelFlow</strong><small>标注实验室</small></div>
@@ -187,7 +209,18 @@ li button.reserve{flex:none;color:#3755a3;margin-left:auto}
 <svg id="plot" tabindex="0" role="img" aria-label="当前布局图"></svg>
 <div class="legend"><span><i></i>已标注</span><span><i class="empty"></i>已隐藏</span><span id="zone"><i class="zone"></i>禁放区</span><span id="features"><span><i class="river"></i>河流</span><span><i class="rail"></i>铁路</span><span><b class="airport" aria-hidden="true">✈</b>机场</span></span><a id="credit" href="https://www.naturalearthdata.com/about/terms-of-use/" target="_blank" rel="noopener">Natural Earth v5.1.2 ↗</a></div>
 <p id="focusName" hidden></p>
-<p id="help" class="hint">横向拖动画布，观察标注如何避开边界和禁放区。悬停在点上可查看名称与方向。</p>
+<div id="motion">
+<div class="row"><h2>动态稳定性 <small id="frames"></small></h2>
+<div class="actions"><select aria-label="回放轨迹" id="trajectory"><option value="pan">平移往返</option><option value="zoom">缩放往返</option></select><button id="play">回放 33 帧</button></div></div>
+<table aria-label="动态布局质量对比">
+<thead><tr><th>布局</th><th>跳变</th><th>闪烁</th><th>显隐</th><th>平均位移</th></tr></thead>
+<tbody><tr id="staticStats"><th>独立</th><td></td><td></td><td></td><td></td></tr>
+<tr id="currentStats"><th>跟随</th><td></td><td></td><td></td><td></td></tr></tbody>
+</table>
+<p class="hint" id="status"></p>
+<details><summary>指标说明</summary>按相邻两帧共同可见的标签，测量扣除点位移动后的中心位移。达到 12 px 计一次跳变。点位持续在视口内时，显隐记录标签可见性切换，闪烁记录只持续一帧的出现或消失。仅统计布局结果，不计拖动预览与淡入动画。</details>
+</div>
+<p id="help" class="hint">拖动画布或用方向键平移，缩放时保持文字大小和禁放区不变。</p>
 </section>
 <aside>
 <div><div class="row"><h1>可见标签</h1><div><b id="visible"></b> <span id="total"></span></div></div>
@@ -203,25 +236,25 @@ li button.reserve{flex:none;color:#3755a3;margin-left:auto}
 </div>
 <div><h2><label for="mode" style="min-height:unset">布局策略</label></h2>
 <select id="mode"><option value="right">固定右侧</option><option value="greedy">八方向贪心</option><option value="repair">八方向 + 局部换位</option><option value="dense">密集布局 · 可变距离</option><option value="joint" selected>联合换位 · 最多三个标签</option></select>
-<label><input type="checkbox" id="remember" checked>尽量沿用上一帧方向</label>
+<label><input type="checkbox" id="remember" checked>稳定跟随点位</label>
 </div>
 <div><div class="row"><h2>水平平移</h2><output id="offset" for="pan"></output></div>
 <input type="range" id="pan" aria-label="水平平移" min="-80" max="80" step="1" value="0">
-<div class="row"><button id="play">回放 33 帧</button><button id="reset">重置</button></div>
-<p class="hint" id="status" role="status"></p></div>
+<button id="reset">重置视图与统计</button></div>
 <div><div class="row"><h2>隐藏原因</h2><small id="hiddenCount"></small></div><ul id="list"></ul></div>
 </aside>
 </main>
 <footer><span>MoonBit · 本地计算 · 无需联网</span><a href="https://github.com/Amarantosy1/labelflow">源代码 ↗</a></footer>
 <!-- LICENSES -->
 <script type="module">
-import {place,place_locked,place_joint_locked,project_geo,import_geojson,protect_features} from "data:text/javascript;base64,ENGINE";
+import {place,track,place_locked,place_joint_locked,project_geo,import_geojson,protect_features} from "data:text/javascript;base64,ENGINE";
 const scenes = SCENES;
 const region = REGION_DATA;
 const sample = GEOJSON_SAMPLE;
 /* ATLAS_MODULE */
 const atlas = prepareAtlas(ATLAS_DATA);
 /* MAP_MODULE */
+/* MOTION_MODULE */
 /* WORKBENCH */
 </script>
 </html>

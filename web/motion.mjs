@@ -5,11 +5,11 @@ export function replayStep(index, kind) {
 }
 
 // Labels and fixed screen exclusions keep their pixel sizes at every scale.
-export function diagramScene(src,dx,zoom) {
+export function diagramScene(src,dx,zoom,dy=0) {
   const {width,height}=src;
   return {...src,points:src.points.map(p=>({...p,
     x:Math.round((p.x-width/2)*zoom+width/2)+dx,
-    y:Math.round((p.y-height/2)*zoom+height/2),
+    y:Math.round((p.y-height/2)*zoom+height/2)+dy,
   })).filter(p=>p.x>=0 && p.x<width && p.y>=0 && p.y<height)};
 }
 

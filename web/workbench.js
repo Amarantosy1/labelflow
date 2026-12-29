@@ -1,8 +1,8 @@
 const $ = id => document.getElementById(id);
 const plot = $('plot'), pan = $('pan'), mode = $('mode'), remember = $('remember');
 const reasons = {outside:'越界', obstacle:'禁放区', marker:'遮挡点位', mixed:'多重限制', conflict:'标签冲突', locked:'锁定位受阻'};
-let key = 'japan', plan, fresh, timer, drag;
-let counts, steps, protection = 'all';
+let key = 'japan', plan, timer, drag;
+let counts, steps, diagramY=0, protection = 'all';
 const japan = prepareMap(region,project_geo);
 let earth = japan, cities, imported;
 const mobile = matchMedia('(max-width:767px)');
@@ -33,8 +33,13 @@ function moveMap(x,y) {
   render();
 }
 function setZoom(value) {
+  stop();
+  const before=zoom;
   zoom = Math.max(1,Math.min(6,value));
-  moveMap(view.x,view.y);
+  if (isMap()) return moveMap(view.x,view.y);
+  const src=scenes[key];
+  setDiagramOffset(Number(pan.value)*zoom/before,diagramY*zoom/before,src);
+  render();
 }
 function locate(id) {
   const c = cities.get(id);
@@ -84,9 +89,6 @@ function geography(v,base) {
     svg('path',{d:'M0 -4V4 M-3 1L0 -1L3 1 M-1.5 4L0 3L1.5 4',transform:'rotate(35)',
       fill:'none',stroke:'white','stroke-width':1.25,'stroke-linecap':'round'},null,g);
   }
-  $('level').textContent = Math.round(zoom*100)+'%';
-  $('less').disabled = zoom<=1;
-  $('more').disabled = zoom>=6;
   const c = cities.get(focus);
   const degree = (n,pos,neg) => Math.abs(n).toFixed(3)+'°'+(n<0?neg:pos);
   $('loc').textContent = c ? degree(c.coordinates[1],'N','S')+'  '+degree(c.coordinates[0],'E','W')
@@ -157,17 +159,20 @@ function draw(scene, dx, base, affected, gains) {
   svg('path', {d:'M0 5L5 0', stroke:'#bccbc6','stroke-width':.7}, null, stripe);
   svg('rect',{width,height,fill:'#f9fcfa'});
   if (isMap()) geography(view,base);
+  else {
+    svg('rect',{width,height,fill:'url(#dots)'});
+    mapLayer=svg('g',{class:'diagram-layer'});
+  }
   if (key === 'harbor') {
-    const coast = svg('g',{transform:'translate(' + dx + ' 0)'});
+    const coast = svg('g',{transform:'translate('+(dx+(1-zoom)*width/2)+' '+(diagramY+(1-zoom)*height/2)+') scale('+zoom+')'},null,mapLayer);
     svg('path',{d:'M300 -10L356 32 388 20 429 55 459 57 447 90 403 105 409 120 375 131 383 165 354 185 380 212 350 232 320 228 304 253 336 281 320 330H600V-10Z',fill:'#d8eee7',stroke:'#bcdad1'}, null, coast);
     svg('path',{d:'M-90 220L130 90 300 94 360 64M80 -20L189 130 240 300M60 320L180 148 310 128 380 180M140 10L280 120 342 220M20 150L190 236 310 230',fill:'none',stroke:'#e9efec','stroke-width':5}, null, coast);
     svg('path',{d:'M384 160Q434 170 490 81M390 170Q429 238 490 268',fill:'none',stroke:'#98c6ba','stroke-dasharray':'4 4'}, null, coast);
   }
-  if (!isMap()) svg('rect',{width,height,fill:'url(#dots)'});
   for (const r of base ? [] : obstacles) {
     svg('rect',{x:r.x,y:r.y,width:r.w,height:r.h,rx:2,fill:'url(#stripes)',stroke:'#99ada6'});
   }
-  const layer = isMap() ? mapLayer : plot;
+  const layer = mapLayer;
   // Keep incoming points attached to the land while the viewport moves.
   // They join the solver only on release, when their new bounds are known.
   if (isMap()) {
@@ -237,18 +242,39 @@ function run(input, strategy, previous) {
   const history=previous ? JSON.stringify(previous) : '';
   const locks=routed(strategy) && isMap() ? [...mapLocks().values()] : [];
   const solveLocked = strategy==='joint' ? place_joint_locked : place_locked;
-  const result = JSON.parse(locks.length ? solveLocked(input,JSON.stringify(locks),history)
+  const result = JSON.parse(previous ? track(input,strategy,history,JSON.stringify(locks)) : locks.length ? solveLocked(input,JSON.stringify(locks),history)
     : place(input,strategy,history));
   if (result.error) throw Error(result.error);
   return result;
 }
-function tally(i, before, after) {
-  const prior = new Map(before.placed.map(p => [p.id,p.anchor]));
-  for (const p of after.placed) {
-    if (!prior.has(p.id)) continue;
-    counts[i].common++;
-    if (prior.get(p.id) !== p.anchor) counts[i].changed++;
+function updateStats(scene,next,nextPlan,resetHistory) {
+  if (resetHistory) counts=[motionStats(),motionStats()];
+  counts[0].add(scene,next);
+  counts[1].add(scene,nextPlan);
+  const [plain,current]=counts.map(item=>item.totals);
+  steps=current.frames-1;
+  $('frames').textContent=current.frames+' 帧';
+  const active=remember.checked && !remember.disabled;
+  $('currentStats').cells[0].textContent=active?'跟随':'当前';
+  for (const [row,t] of [[$('staticStats'),plain],[$('currentStats'),current]]) {
+    row.cells[1].textContent=steps?t.jumps:'—';
+    row.cells[2].textContent=steps>1?t.flashes:'—';
+    row.cells[3].textContent=steps?t.toggles:'—';
+    row.cells[4].textContent=t.common?(t.pixels/t.common).toFixed(2)+' px':'—';
   }
+  const ratio=t=>t.turns+'/'+t.common;
+  $('status').textContent=steps ? '方向变化 · 当前 '+ratio(current)+'，独立布局 '+ratio(plain)
+    : '拖动、缩放或回放，比较同一轨迹上的标签变化。';
+}
+function diagramLimits(src) {
+  return [Math.round((zoom-1)*src.width/2)+80,Math.round((zoom-1)*src.height/2)+60];
+}
+function setDiagramOffset(x,y,src) {
+  const [mx,my]=diagramLimits(src);
+  pan.min=-mx;
+  pan.max=mx;
+  pan.value=Math.round(x);
+  diagramY=Math.max(-my,Math.min(my,Math.round(y)));
 }
 function showOffset(value) {
   pan.value = value;
@@ -284,18 +310,20 @@ function compareRoutes(input) {
   return gains;
 }
 function render(resetHistory = false) {
+  $('level').textContent=Math.round(zoom*100)+'%';
+  $('less').disabled=zoom<=1;
+  $('more').disabled=zoom>=6;
   if (isMap()) {
     // The slider and readout describe the same world translation as dragging.
     pan.min = Math.round(view.width/2 - earth.se[0]*view.scale);
     pan.max = Math.round(-view.width/2 - earth.nw[0]*view.scale);
     pan.value = view.tx - view.width/2;
   } else {
-    pan.min = -80;
-    pan.max = 80;
+    setDiagramOffset(Number(pan.value),diagramY,scenes[key]);
+    $('loc').textContent=scenes[key].points.length+' 个点位';
   }
   const dx = Number(pan.value), src = scenes[key];
-  const scene = isMap() ? mapScene(earth,view) : {...src,points:
-    src.points.map(p => ({...p,x:p.x+dx})).filter(p => p.x>=0 && p.x<src.width)};
+  const scene = isMap() ? mapScene(earth,view) : diagramScene(src,dx,zoom,diagramY);
   const base = isMap() ? baseLayers(atlas,earth,view) : null;
   const boxes = base ? protectedBoxes(base,view,protect_features,protection!=='water') : [];
   if (base && protection!=='off') scene.obstacles = boxes;
@@ -305,17 +333,9 @@ function render(resetHistory = false) {
     $('jump').value = '';
   }
   const next = run(input,mode.value);
-  const nextPlan = !resetHistory && remember.checked ? run(input,mode.value,plan) : next;
-  if (resetHistory) {
-    counts = [{changed:0,common:0},{changed:0,common:0}];
-    steps = 0;
-  } else {
-    tally(0,fresh,next);
-    tally(1,plan,nextPlan);
-    steps++;
-  }
+  const nextPlan = !resetHistory && remember.checked && !remember.disabled ? run(input,mode.value,plan) : next;
+  updateStats(scene,next,nextPlan,resetHistory);
   plan = nextPlan;
-  fresh = next;
   const affected = base ? affectedLabels(plan,boxes) : null;
   if (base) {
     const off = protection==='off';
@@ -361,9 +381,6 @@ function render(resetHistory = false) {
     $('list').append(item);
   }
   if (!plan.hidden.length) $('list').textContent = points.length ? '所有标签均已显示' : '视口内无点位，可重置视图';
-  const ratio = c => c.changed + '/' + c.common;
-  $('status').textContent = steps ? '方向变化 · 当前 ' + ratio(counts[1]) + '，独立布局 ' + ratio(counts[0])
-    : '回放可对比连续可见标签的换向次数。';
 }
 function stop() {
   clearInterval(timer);
@@ -374,10 +391,13 @@ function reset() {
   cancelDrag();
   stop();
   zoom = 1;
+  diagramY=0;
   focus = '';
   $('jump').value = '';
   setView();
-  $('tools').hidden = $('protection').hidden = !isMap();
+  $('jump').hidden = $('protection').hidden = !isMap();
+  $('less').setAttribute('aria-label',isMap()?'缩小地图':'缩小画布');
+  $('more').setAttribute('aria-label',isMap()?'放大地图':'放大画布');
   $('credit').hidden = $('features').hidden = !isMap();
   $('zone').hidden = isMap() || !scenes[key].obstacles.length;
   plot.classList.toggle('map',isMap());
@@ -430,17 +450,24 @@ $('play').onclick = () => {
   reset();
   $('play').textContent = '停止回放';
   timer = setInterval(() => {
-    pan.value = -5*Math.min(steps+1,31-steps);
-    slide();
+    const step=replayStep(steps+1,$('trajectory').value);
+    zoom=step.zoom;
+    pan.value=step.dx;
+    if (isMap()) setView(-step.dx/(mobile.matches?400/760:1),0);
+    render();
     if (steps === 32) stop();
   },140);
 };
+$('trajectory').onchange=reset;
 plot.onkeydown = e => {
-  if (!isMap() || drag) return;
+  if (drag) return;
   const shift = {ArrowLeft:[-40,0],ArrowRight:[40,0],ArrowUp:[0,-40],ArrowDown:[0,40]}[e.key];
   if (!shift) return;
   e.preventDefault();
-  moveMap(view.x+shift[0]/view.scale,view.y+shift[1]/view.scale);
+  if (isMap()) return moveMap(view.x+shift[0]/view.scale,view.y+shift[1]/view.scale);
+  stop();
+  setDiagramOffset(Number(pan.value)-shift[0],diagramY-shift[1],scenes[key]);
+  render();
 };
 // A gesture owns a stable SVG group. The solver and the statistics see one
 // committed viewport, independent of how many pointer events the device sends.
@@ -458,10 +485,12 @@ function updateDrag(e) {
   const dx = e.clientX-drag.x, dy = e.clientY-drag.y;
   if (!drag.moved && Math.hypot(dx,dy)<3) return;
   drag.moved = true;
-  if (!drag.layer) {
-    const old = pan.value;
-    pan.value = Math.round(drag.offset+dx*drag.ratio);
-    if (pan.value !== old) render();
+  if (drag.diagram) {
+    const [mx,my]=diagramLimits(scenes[key]);
+    const x=drag.offset+dx*drag.ratio,y=diagramY+dy*drag.ratio;
+    drag.next={tx:Math.max(-mx,Math.min(mx,x)),ty:Math.max(-my,Math.min(my,y))};
+    drag.x+=(x-drag.next.tx)/drag.ratio;
+    drag.y+=(y-drag.next.ty)/drag.ratio;
     return;
   }
   const start = drag.start;
@@ -475,10 +504,11 @@ function updateDrag(e) {
 function previewDrag() {
   drag.frame = 0;
   const {start,next,layer} = drag;
-  const dx = (start.x-next.x)*start.scale, dy = (start.y-next.y)*start.scale;
+  const dx=drag.diagram?next.tx-drag.offset:(start.x-next.x)*start.scale;
+  const dy=drag.diagram?next.ty-diagramY:(start.y-next.y)*start.scale;
   layer.setAttribute('transform','translate('+dx+' '+dy+')');
   plot.classList.add('dragging');
-  showOffset(next.tx-next.width/2);
+  showOffset(drag.diagram?Math.round(next.tx):next.tx-next.width/2);
 }
 plot.onpointerdown = e => {
   if (drag || !e.isPrimary || e.button !== 0) return;
@@ -487,7 +517,7 @@ plot.onpointerdown = e => {
   drag = {
     id:e.pointerId, x:e.clientX, y:e.clientY, offset:Number(pan.value),
     ratio:plot.viewBox.baseVal.width/plot.getBoundingClientRect().width,
-    layer:isMap()?mapLayer:null, city:e.target.dataset.city,
+    layer:mapLayer, diagram:!isMap(), city:e.target.dataset.city,
     label:e.target.closest('[data-label]')?.dataset.label,
     start:view, next:view, moved:false, frame:0,
   };
@@ -502,9 +532,15 @@ plot.onpointermove = e => {
 plot.onpointerup = e => {
   if (!drag || drag.id !== e.pointerId) return;
   updateDrag(e);
-  const {layer,moved,city,label,start,next} = drag;
+  const {diagram,moved,city,label,start,next} = drag;
   cancelDrag();
-  if (!layer) return;
+  if (diagram) {
+    if (moved) {
+      setDiagramOffset(next.tx,next.ty,scenes[key]);
+      render();
+    }
+    return;
+  }
   if (!moved && label) return toggleLock(label);
   if (!moved && city) return locate(city);
   if (next.tx !== start.tx || next.ty !== start.ty) moveMap(next.x,next.y);
@@ -514,7 +550,9 @@ plot.onlostpointercapture = plot.onpointercancel = e => {
 };
 window.addEventListener('blur',cancelDrag);
 $('download').onclick = () => {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(plan,null,2)],{type:'application/json'}));
+  const report={...plan,motion:{strategy:mode.value,tracking:remember.checked&&!remember.disabled,
+    independent:counts[0].totals,current:counts[1].totals}};
+  const url = URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
   const link = document.createElement('a');
   link.href = url;
   link.download = key+'-'+mode.value+'.json';
