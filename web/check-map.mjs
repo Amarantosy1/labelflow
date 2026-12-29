@@ -115,6 +115,46 @@ function hits(a,b,r) {
   return near<=far;
 }
 
+const overlaps=(a,b)=>a.x<b.x+b.w && b.x<a.x+a.w && a.y<b.y+b.h && b.y<a.y+a.h;
+
+// A certificate for this viewport only. Ignore all other text.
+// If this relaxed pair still cannot coexist,
+// no algorithm using the same sites and hard constraints can place all 52.
+function verifyDesktopBound(scene,boxes) {
+  const markers=scene.points.map(p=>({x:p.x-5,y:p.y-5,w:10,h:10,id:p.id}));
+  function candidates(name) {
+    const p=scene.points.find(p=>p.text===name);
+    const result=[];
+    for (const gap of [6,12,18,26,36,48,64]) {
+      for (const dx of [-1,0,1]) for (const dy of [-1,0,1]) {
+        if (!dx && !dy) continue;
+        const a=[p.x,p.y], b=[p.x+dx*gap,p.y+dy*gap];
+        const r={x:b[0]-Math.floor((1-dx)*p.w/2),y:b[1]-Math.floor((1-dy)*p.h/2),w:p.w,h:p.h};
+        if (r.x<0 || r.y<0 || r.x+r.w>scene.width || r.y+r.h>scene.height) continue;
+        if (boxes.some(box=>overlaps(r,box))) continue;
+        if (markers.some(m=>overlaps(r,m) || (gap>6 && p.id!==m.id && hits(a,b,m)))) continue;
+        result.push({r,a,b,gap});
+      }
+    }
+    return result;
+  }
+  const sakata=candidates('酒田'), tsuruoka=candidates('鹤冈');
+  assert.deepEqual([scene.points.length,sakata.length,tsuruoka.length],[52,6,12]);
+  const tally={boxes:0,leaderBox:0,crossing:0};
+  for (const s of sakata) for (const t of tsuruoka) {
+    if (overlaps(s.r,t.r)) tally.boxes++;
+    else if ((s.gap>6 && hits(s.a,s.b,t.r)) || (t.gap>6 && hits(t.a,t.b,s.r))) tally.leaderBox++;
+    else {
+      // A line crossing is possible at a half-pixel, even with integer endpoints.
+      const path=new Set(lattice(s.a,s.b,s.gap));
+      assert.ok((s.gap>6 || t.gap>6) && lattice(t.a,t.b,t.gap).some(k=>path.has(k)));
+      tally.crossing++;
+    }
+  }
+  assert.deepEqual(tally,{boxes:34,leaderBox:25,crossing:13});
+  console.log('Desktop bound: all 6 x 12 Sakata/Tsuruoka pairs conflict, at most 51 labels');
+}
+
 function verifyGeography(base,plan) {
   const paths=[...base.rails,...base.rivers,...base.lakes.flat()];
   for (const {rect:r} of plan.placed) {
@@ -137,22 +177,28 @@ function verifyGeography(base,plan) {
   }
 }
 
+function lattice([x,y],[u,v],gap) {
+  const dx=(u-x)/gap, dy=(v-y)/gap;
+  assert.ok(Number.isInteger(dx) && Number.isInteger(dy));
+  return Array.from({length:2*gap+1},(_,i)=>[2*x+i*dx,2*y+i*dy].join(','));
+}
+
 function verifyLeaders(scene,plan) {
   // Integer endpoints and slopes 0, ±1 or vertical imply all intersections
   // lie on the half-pixel lattice. Include stubs, but allow stub/stub pairs.
   const occupied = new Map();
   for (const {id,leader,gap,rect} of plan.placed) {
     const {x1,y1,x2,y2}=leader;
+    assert.ok(rect.x>=0 && rect.y>=0 && rect.x+rect.w<=scene.width && rect.y+rect.h<=scene.height);
+    assert.ok(!plan.placed.some(p=>p.id!==id && overlaps(rect,p.rect)));
+    assert.ok(!scene.points.some(p=>overlaps(rect,{x:p.x-5,y:p.y-5,w:10,h:10})));
     const point=scene.points.find(p=>p.id===id);
     assert.deepEqual([x1,y1],[point.x,point.y]);
     assert.equal(gap,Math.max(Math.abs(x1-x2),Math.abs(y1-y2)));
     assert.equal(x2,Math.max(rect.x,Math.min(rect.x+rect.w,x1)));
     assert.equal(y2,Math.max(rect.y,Math.min(rect.y+rect.h,y1)));
     assert.ok([6,12,18,26,36,48,64].includes(gap));
-    const dx=(x2-x1)/gap, dy=(y2-y1)/gap;
-    assert.ok(Number.isInteger(dx) && Number.isInteger(dy));
-    for (let i=0;i<=2*gap;i++) {
-      const key=[2*x1+i*dx,2*y1+i*dy].join(',');
+    for (const key of lattice([x1,y1],[x2,y2],gap)) {
       const other=occupied.get(key);
       assert.ok(!other || (other.gap===6 && gap===6),id+' touches '+other?.id);
       occupied.set(key,{id,gap});
@@ -176,7 +222,15 @@ for (const [project,w,h] of [[map,760,480],[map,400,390],[local,760,480]]) {
     const boxes=protectedBoxes(layers,view,protect_features,true);
     const input=JSON.stringify({...scene,obstacles:boxes});
     if (!histories.size && project===map && w===760) {
+      verifyDesktopBound(scene,boxes);
+      const off=JSON.parse(place(JSON.stringify(scene),'joint',''));
+      assert.equal(off.visible,52);
+      assert.equal(affectedLabels(off,boxes).size,27);
       const water=protectedBoxes(layers,view,protect_features,false);
+      assert.equal(affectedLabels(off,water).size,9);
+      const jointWater=JSON.parse(place(JSON.stringify({...scene,obstacles:water}),'joint',''));
+      assert.equal(jointWater.visible,52);
+      assert.equal(affectedLabels(jointWater,water).size,0);
       for (const mode of ['repair','dense']) {
         const original=JSON.parse(place(JSON.stringify(scene),mode,''));
         assert.equal(original.visible,48);
