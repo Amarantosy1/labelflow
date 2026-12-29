@@ -282,6 +282,7 @@ function updateStats(scene,next,nextPlan,resetHistory) {
   counts[1].add(scene,nextPlan);
   const [plain,current]=counts.map(item=>item.totals);
   steps=current.frames-1;
+  if (timer) $('progress').value=current.frames;
   $('frames').textContent=current.frames+' 帧';
   const active=remember.checked && !remember.disabled;
   $('currentStats').cells[0].textContent=active?'跟随':'当前';
@@ -292,6 +293,14 @@ function updateStats(scene,next,nextPlan,resetHistory) {
     row.cells[4].textContent=t.common?(t.pixels/t.common).toFixed(2)+' px':'—';
   }
   const ratio=t=>t.turns+'/'+t.common;
+  const result=$('result');
+  result.hidden=!active || !steps;
+  if (!result.hidden) {
+    const change=d=>d===0?'持平':(d>0?'减少 ':'增加 ')+Math.abs(d)+' 次';
+    const jumps=plain.jumps-current.jumps, flashes=plain.flashes-current.flashes;
+    result.textContent='与独立布局相比，跳变'+change(jumps)+(steps>1?'，闪烁'+change(flashes):'')+'。';
+    result.classList.toggle('warn',jumps<0 || flashes<0);
+  }
   $('status').textContent=steps ? '方向变化 · 当前 '+ratio(current)+'，独立布局 '+ratio(plain)
     : '拖动、缩放或回放，比较同一轨迹上的标签变化。';
 }
@@ -416,6 +425,7 @@ function render(resetHistory = false) {
 function stop() {
   clearInterval(timer);
   timer = null;
+  $('progress').hidden=true;
   $('play').classList.remove('playing');
   $('play').textContent = '回放 33 帧';
 }
@@ -477,9 +487,15 @@ function slide() {
 }
 pan.oninput = () => { stop(); slide(); };
 $('reset').onclick = reset;
+$('evaluate').onclick = () => {
+  $('motion').scrollIntoView({block:'nearest'});
+  $(timer?'play':'trajectory').focus({preventScroll:true});
+};
 $('play').onclick = () => {
   if (timer) return stop();
   reset();
+  $('progress').value=1;
+  $('progress').hidden=false;
   $('play').classList.add('playing');
   $('play').textContent = '停止回放';
   // Reveal a clipped plot once, keeping Stop within reach on short screens.

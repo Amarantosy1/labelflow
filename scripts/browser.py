@@ -149,9 +149,12 @@ window.addEventListener('load', () => {
   get('mode').value = 'repair';
   get('mode').dispatchEvent(new Event('change'));
   select('harbor');
+  get('evaluate').click();
+  check(document.activeElement===get('trajectory') && get('result').hidden);
   get('plot').scrollIntoView();
   window.scrollBy(0, 90);
   get('play').click();
+  check(!get('progress').hidden && get('progress').value===1);
   check(get('plot').getBoundingClientRect().top>=0);
   check(get('play').getBoundingClientRect().bottom<=innerHeight);
   setTimeout(() => {
@@ -160,6 +163,8 @@ window.addEventListener('load', () => {
     check(get('pan').value === '0');
     check(get('currentStats').cells[1].textContent==='5');
     check(get('frames').textContent==='33 帧');
+    check(get('progress').hidden && get('progress').value===33);
+    check(get('result').textContent.includes('跳变减少 13 次，闪烁持平'));
     select('scatter');
     get('trajectory').value='zoom';
     get('trajectory').dispatchEvent(new Event('change'));
@@ -167,6 +172,8 @@ window.addEventListener('load', () => {
     setTimeout(()=>{
       check(get('currentStats').cells[1].textContent==='9');
       check(get('staticStats').cells[1].textContent==='50');
+      check(get('result').textContent.includes('跳变减少 41 次，闪烁增加 2 次'));
+      check(get('result').classList.contains('warn'));
       check(get('level').textContent==='100%');
       check(get('frames').textContent==='33 帧');
       parent.postMessage('pass','*');

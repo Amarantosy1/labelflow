@@ -49,6 +49,7 @@
 <button id="more" aria-label="放大地图"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button></div>
 <button id="home" title="初始视图" aria-label="初始视图"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4M9 9h6v6H9z"/></svg><span>初始视图</span></button>
 <span id="loc"></span><span id="size"></span>
+<button id="evaluate" aria-label="动态评测" title="动态评测" aria-controls="motion"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg><span>动态评测</span></button>
 <button id="panel" class="plain" aria-label="收起侧栏" title="收起侧栏" aria-controls="inspector" aria-expanded="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM15 4v16"/></svg></button>
 </div>
 <svg id="plot" tabindex="0" role="img" aria-label="当前布局图"></svg>
@@ -59,7 +60,8 @@
 <button id="lockFocus" hidden>锁定当前</button><button id="clearLocks" hidden>全部解锁</button>
 </div>
 </section>
-<section id="motion">
+<section id="motion" aria-label="动态评测">
+<progress id="progress" aria-label="回放进度" value="1" max="33" hidden></progress>
 <div class="row"><h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg>动态稳定性 <small id="frames"></small></h2>
 <div class="actions"><select aria-label="回放轨迹" id="trajectory"><option value="pan">平移往返</option><option value="zoom">缩放往返</option></select><button class="primary" id="play">回放 33 帧</button></div></div>
 <table aria-label="动态布局质量对比">
@@ -67,6 +69,7 @@
 <tbody><tr id="staticStats"><th>独立</th><td></td><td></td><td></td><td></td></tr>
 <tr id="currentStats"><th>跟随</th><td></td><td></td><td></td><td></td></tr></tbody>
 </table>
+<p id="result" hidden></p>
 <p class="hint" id="status"></p>
 <details><summary>指标说明</summary>按相邻两帧共同可见的标签，测量扣除点位移动后的中心位移。达到 12 px 计一次跳变。点位持续在视口内时，显隐记录标签可见性切换，闪烁记录只持续一帧的出现或消失。仅统计布局结果，不计拖动预览与淡入动画。</details>
 <p id="help" class="hint">拖动画布或用方向键平移，缩放时保持文字大小和禁放区不变。</p>
