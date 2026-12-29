@@ -11,8 +11,9 @@ const help = $('help').textContent;
 const isMap = () => key === 'japan' || key === 'custom';
 const locksByMap = {japan:new Map(),custom:new Map()};
 const mapLocks = () => locksByMap[key];
-const canLock = () => isMap() && mode.value==='dense';
-const modes = {map:'dense',example:'repair'};
+const routed = strategy => strategy==='dense' || strategy==='joint';
+const canLock = () => isMap() && routed(mode.value);
+const modes = {map:'joint',example:'repair'};
 function setMap(map) {
   earth = map;
   cities = new Map(earth.cities.map(c=>[c.id,c]));
@@ -125,7 +126,7 @@ function showLocks(placed,hidden) {
   $('lockFocus').hidden=!enabled || !focus;
   $('clearLocks').hidden=!enabled || !locks?.size;
   if ($('lockbar').hidden) return;
-  $('lockHint').textContent=!enabled ? '锁定已暂停，切回密集布局恢复' :
+  $('lockHint').textContent=!enabled ? '锁定暂停 · 密集布局或联合换位可恢复' :
     locks.size ? '已锁定 '+locks.size : focus ? '点标签可锁定' : '点击标签锁定位置，再点一次解锁';
   if (!enabled) return;
   $('lockFocus').textContent=locks.has(focus)?'解锁当前':'锁定当前';
@@ -145,7 +146,7 @@ function showLocks(placed,hidden) {
   }
   plan.locks=[...locks.values()];
 }
-function draw(scene, dx, base, affected) {
+function draw(scene, dx, base, affected, gains) {
   const {width, height, points, obstacles} = scene;
   plot.setAttribute('viewBox', [0, 0, width, height].join(' '));
   plot.replaceChildren();
@@ -193,6 +194,7 @@ function draw(scene, dx, base, affected) {
   for (const p of points) {
     const label = placed.get(p.id);
     const selected = isMap() && focus === p.id;
+    const extra = gains.has(p.id);
     const pinned = canLock() && mapLocks().has(p.id);
     if (label) {
       const {x,y,w,h} = label.rect;
@@ -210,8 +212,8 @@ function draw(scene, dx, base, affected) {
         svg('title',{},(pinned?'解锁 ':'锁定 ')+p.text+' · '+label.anchor+' / '+label.gap+' px',group);
       }
       svg('rect',{x:x+.5,y:y+.5,width:w-1,height:h-1,rx:4,
-        class:conflict?'over-feature':'label',fill:pinned?'#374e94':selected?'#16765f':conflict?'#fff2dd':'white',
-        stroke:conflict?'#c26821':pinned?'#283f84':selected?'#104a3d':'#c4d6cf','stroke-width':conflict?1.5:.75},null,group);
+        class:conflict?'over-feature':'label',fill:pinned?'#374e94':selected?'#16765f':conflict?'#fff2dd':extra?'#d6f7e8':'white',
+        stroke:conflict?'#c26821':pinned?'#283f84':selected?'#104a3d':extra?'#23836a':'#c4d6cf','stroke-width':conflict?1.5:.75},null,group);
       const labelNode = svg('text',{x:x+w/2,y:y+h/2,'font-size':isMap()?14:key==='harbor'?11:10,'font-weight':550,
         'text-anchor':'middle','dominant-baseline':'central',fill:pinned||selected?'white':'#1b3931'},p.text,group);
       if (labelNode.getComputedTextLength() > w - 5) {
@@ -233,8 +235,9 @@ function draw(scene, dx, base, affected) {
 }
 function run(input, strategy, previous) {
   const history=previous ? JSON.stringify(previous) : '';
-  const locks=strategy==='dense' && isMap() ? [...mapLocks().values()] : [];
-  const result = JSON.parse(locks.length ? place_locked(input,JSON.stringify(locks),history)
+  const locks=routed(strategy) && isMap() ? [...mapLocks().values()] : [];
+  const solveLocked = strategy==='joint' ? place_joint_locked : place_locked;
+  const result = JSON.parse(locks.length ? solveLocked(input,JSON.stringify(locks),history)
     : place(input,strategy,history));
   if (result.error) throw Error(result.error);
   return result;
@@ -250,6 +253,35 @@ function tally(i, before, after) {
 function showOffset(value) {
   pan.value = value;
   $('offset').textContent = pan.value + ' px';
+}
+// Show the current frame and the result of switching strategies in this
+// viewport. Switching resets direction history but preserves reservations.
+function compareRoutes(input) {
+  const enabled=routed(mode.value);
+  $('comparison').hidden=$('density').hidden=!enabled;
+  const gains=new Set();
+  if (!enabled) {
+    $('baseline').textContent='同一视口固定右侧可显示 '+run(input,'right').visible+' 个';
+    return gains;
+  }
+  $('baseline').textContent='点击切换 · 可见数 / 平均引线长度';
+  for (const button of $('comparison').children) {
+    const strategy=button.dataset.layout;
+    const active=mode.value===strategy;
+    const report=active ? plan : run(input,strategy);
+    const length=report.placed.reduce((sum,{leader:l})=>sum+Math.hypot(l.x2-l.x1,l.y2-l.y1),0);
+    const mean=report.visible ? (length/report.visible).toFixed(1)+' px' : '—';
+    button.setAttribute('aria-pressed',active);
+    button.querySelector('span').textContent=report.visible+' / '+mean;
+    if (strategy==='dense' && !active) {
+      const ids=new Set(report.placed.map(s=>s.id));
+      for (const s of plan.placed) if (!ids.has(s.id)) gains.add(s.id);
+    }
+  }
+  const count=plan.placed.filter(s=>s.gap>6).length;
+  $('density').classList.toggle('gains',gains.size>0);
+  $('density').textContent=(gains.size?'比密集布局新增 '+gains.size+' 个 · ':'')+'外移 '+count+' 个';
+  return gains;
 }
 function render(resetHistory = false) {
   if (isMap()) {
@@ -295,18 +327,12 @@ function render(resetHistory = false) {
       ? '橙框标出进入机场、水系或铁路保护区的标签。'
       : '保护机场、河湖'+(protection==='all'?'和铁路':'')+'。同视口关闭避让时，独立布局可见 '+baseline.visible+' 个。';
   }
-  draw(scene,dx,base,affected);
+  draw(scene,dx,base,affected,compareRoutes(input));
   showOffset(dx);
   $('size').textContent = scene.width + ' × ' + scene.height + ' px';
   $('visible').textContent = plan.visible;
   $('total').textContent = '/ ' + plan.total;
   $('fill').style.width = (100*plan.visible/Math.max(plan.total,1)) + '%';
-  $('baseline').textContent = '同一视口固定右侧可显示 ' + run(input,'right').visible + ' 个';
-  $('density').hidden=mode.value!=='dense';
-  if (mode.value==='dense') {
-    const count=plan.placed.filter(s=>s.gap>6).length;
-    $('density').textContent='外移 '+count+' 个 · 固定距离可见 '+run(input,'repair').visible+' 个';
-  }
   $('hiddenCount').textContent = plan.hidden.length + ' 个';
   $('list').replaceChildren();
   const names = new Map(points.map(p => [p.id,p.text]));
@@ -379,6 +405,13 @@ for (const button of document.querySelectorAll('[data-protect]')) button.onclick
   for (const item of document.querySelectorAll('[data-protect]')) item.setAttribute('aria-pressed',item===button);
   render(true);
 };
+for (const button of $('comparison').children) {
+  button.onclick=()=>{
+    if (mode.value===button.dataset.layout) return;
+    mode.value=button.dataset.layout;
+    mode.onchange();
+  };
+}
 mode.onchange = () => {
   modes[isMap()?'map':'example']=mode.value;
   remember.disabled = mode.value === 'right';

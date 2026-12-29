@@ -31,6 +31,15 @@ window.addEventListener('load', () => {
   check(get('tools').scrollWidth <= get('tools').clientWidth);
   const protect = value => document.querySelector('[data-protect="' + value + '"]').click();
   check(get('plot').nextElementSibling === get('protection'));
+  const compare = mode => document.querySelector('[data-layout="'+mode+'"]').click();
+  check(get('mode').value==='joint' && get('visible').textContent==='29');
+  check(get('comparison').textContent.includes('29 / 15.7 px'));
+  check(get('comparison').textContent.includes('25 / 8.3 px'));
+  check(get('comparison').scrollWidth<=get('comparison').clientWidth);
+  check(get('plot').querySelectorAll('rect[fill="#d6f7e8"]').length===4);
+  check(get('impact').textContent==='压盖 5 → 0');
+  compare('dense');
+  check(get('visible').textContent==='25' && !get('density').classList.contains('gains'));
   check(get('impact').textContent === '压盖 5 → 0');
   check(get('switch').scrollWidth <= get('switch').clientWidth);
   protect('off');
@@ -59,6 +68,9 @@ window.addEventListener('load', () => {
   check(get('lockbar').scrollWidth <= get('lockbar').clientWidth);
   const pinned=get('plot').querySelector('.pinned title')?.textContent;
   check(pinned?.includes('东京'));
+  compare('joint');
+  check(get('plot').querySelector('.pinned title')?.textContent===pinned);
+  check(get('mode').value==='joint');
   get('plot').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft'}));
   check(get('status').textContent.includes('方向变化'));
   check(get('plot').querySelector('.pinned title')?.textContent===pinned);
@@ -83,6 +95,7 @@ window.addEventListener('load', () => {
   check(document.documentElement.scrollWidth <= innerWidth);
   check(get('custom').getBoundingClientRect().right <= innerWidth);
   checkPan();
+  compare("dense");
   get('list').querySelector('.reserve').click();
   check(get('locked').children.length===1);
   get('import').click();
