@@ -25,6 +25,7 @@ jobs:
       - run: python3 scripts/playground.py
       - run: node web/check.mjs
       - run: node web/check-map.mjs
+      - run: node web/check-motion.mjs
       - run: python3 scripts/browser.py
       - name: Stage only the tested standalone demo
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
