@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Amarantosy1/labelflow/actions/workflows/stable_check.yml/badge.svg)](https://github.com/Amarantosy1/labelflow/actions/workflows/stable_check.yml) [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-**[打开在线地图演示](https://amarantosy1.github.io/labelflow/)** · [Mooncakes 0.2.0](https://mooncakes.io/docs/Amarantosy1/labelflow@0.2.0) · [旧版离线演示 0.2.0](https://github.com/Amarantosy1/labelflow/releases/download/v0.2.0/LabelFlow.html) · [复现与核验](docs/verification.md)
+**[打开标注实验室](https://amarantosy1.github.io/labelflow/)** · [Mooncakes 0.2.0](https://mooncakes.io/docs/Amarantosy1/labelflow@0.2.0) · [旧版离线演示 0.2.0](https://github.com/Amarantosy1/labelflow/releases/download/v0.2.0/LabelFlow.html) · [复现与核验](docs/verification.md)
 
 **Deterministic point-label placement for MoonBit.** Supply coordinates, priorities and measured label sizes. Get collision-free boxes, anchor directions and a reason for every omitted label. The portable core and SVG renderer use only the MoonBit standard library.
 
@@ -14,17 +14,19 @@ LabelFlow 帮地图、散点图和工程图选择标签位置。在日本城市�
 
 打开[交互演示](https://amarantosy1.github.io/labelflow/)。浏览器在本地运行 MoonBit 编译的布局和投影引擎，地图数据与程序打包在一起，不请求外部瓦片。也可以在仓库根目录运行 `python3 scripts/playground.py`，离线打开生成的 `_build/LabelFlow.html`。生成文件需要 MoonBit 和 Python 3.9+。地图功能在主分支和 Pages 上提供，0.2.0 发行包只包含此前的三个场景。
 
+顶部切换场景，工具栏可定位、缩放和进入「动态评测」。在桌面点击工具栏最右侧的侧栏按钮可放大画布，锁定、视口和统计保持不变。窄屏下地物避让位于地图下方，其余设置在评测面板之后。圆环显示当前视口的可见标签比例，视口内无点时显示「—」。
+
 先在「可见标签」下交替点「密集布局」和「联合换位」。浅绿色标出联合换位多显示的地名，空心圆表示隐藏点。初始桌面视图多显示 6 个地名，平均引线从 10.8 增至 12.6 像素。数字包含短连接和斜线，按实际线段长度取平均。切换保留视口和锁定，重置跟随历史与统计。
 
 1. 在「日本城市」将「地物避让」切到「关闭」，橙框表示标签进入保护区。依次选择「机场与水系」「含铁路」观察变化。点击「隐藏原因」里的城市，地图会定位并放大到 4 倍。也可以从列表中选择东京，拖动或用方向键平移，用加减按钮调整缩放。窄屏采用独立视口，可见数量会变化。
 2. 选「模拟港区」，保持默认策略和「稳定跟随点位」，在「动态稳定性」选择「平移往返」，点击「回放 33 帧」。港区向左平移 80 像素再返回。连续两帧都可见的 702 对标签中，独立布局换向 18 次，跟随布局换向 5 次。
 3. 选散点图，在八方向贪心和局部换位间切换。左上角由只显示 R17 变为同时显示 R17 和 R18。
-4. 选电路板，查看禁放区和隐藏原因。拖动画布或用方向键平移，缩放时禁放区保持原位。点击「导出 JSON」，可将可见标签的方向和间距交给命令行继续使用。
+4. 选电路板，查看斜纹禁放区和隐藏原因。浅色走线只作示意。拖动画布或用方向键平移，缩放时禁放区保持原位。点击「导出 JSON」，可将可见标签的方向和间距交给命令行继续使用。
 5. 点「导入 GeoJSON」→「填入站点示例」→「导入并布局」，也可以选择文件或粘贴内容。「我的数据」在离线地理底图上显示自己的点位，可拖动、定位、切换策略和导出布局报告。数据仅在页面内处理，切换场景会保留，刷新后清除。浏览器限制为 2 MiB 和 1,000 个点，导入失败保留原视图。
 
 ### 动态稳定性
 
-所有场景都能回放平移和缩放。试试日本城市的「缩放往返」。桌面默认设置下，独立布局跳变 332 次，跟随布局跳变 85 次，平均相对位移从 11.24 降到 3.03 像素。单帧闪烁从 0 次增至 3 次。统计已扣除点位本身的移动，单次相对位移达到 12 个逻辑像素计一次跳变。
+所有场景都能回放平移和缩放。点击工具栏的波形图标可跳到回放控件。开启跟随后，表格下方会列出与独立布局相比的跳变和闪烁变化。试试日本城市的「缩放往返」。桌面默认设置下，独立布局跳变 332 次，跟随布局跳变 85 次，平均相对位移从 11.24 降到 3.03 像素。单帧闪烁从 0 次增至 3 次。统计已扣除点位本身的移动，单次相对位移达到 12 个逻辑像素计一次跳变。
 
 [12 条轨迹的评测与复现](docs/motion.md)还比较了旧版仅沿用方向的策略。跟随功能在主分支和 Pages 提供，Mooncakes 0.2.0 仍使用旧接口。
 
