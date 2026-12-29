@@ -122,7 +122,7 @@ pub fn Scene::checked_layout(Self, strategy? : Strategy) -> Layout raise Invalid
 pub fn Scene::dense_candidates(Self) -> Array[Candidates] raise InvalidScene
 pub fn Scene::layout(Self, strategy? : Strategy) -> Layout raise InvalidScene
 pub fn Scene::leader_report(Self, Layout, locks? : Array[LabelLock]) -> @json.Json raise InvalidScene
-pub fn Scene::locked_layout(Self, Array[LabelLock], previous? : Map[String, Anchor]) -> Layout raise InvalidScene
+pub fn Scene::locked_layout(Self, Array[LabelLock], previous? : Map[String, Anchor], strategy? : Strategy) -> Layout raise InvalidScene
 pub fn Scene::parse(StringView) -> Self raise InvalidScene
 pub fn Scene::relayout(Self, Map[String, Anchor], strategy? : Strategy) -> Layout raise InvalidScene
 pub fn Scene::validate(Self) -> Unit raise InvalidScene
@@ -134,7 +134,9 @@ pub(all) enum Strategy {
   Greedy
   Repair
   Dense
+  Joint
 }
+pub fn Strategy::uses_leaders(Self) -> Bool
 
 // Type aliases
 

@@ -11,16 +11,16 @@ pub fn Scene::verify(
   let groups = self.collect_candidates(
     strategy is Right,
     true,
-    dense=strategy is Dense,
+    dense=strategy.uses_leaders(),
   )
   let pins : Map[String, Placement?] = if locks.is_empty() {
     Map([])
-  } else if strategy is Dense {
+  } else if strategy.uses_leaders() {
     reserve(groups, locks, Routes::new(groups.length()))
   } else {
-    raise InvalidScene("locks require the dense strategy")
+    raise InvalidScene("locks require dense or joint placement")
   }
-  let routes = if strategy is Dense {
+  let routes = if strategy.uses_leaders() {
     Some(Routes::new(plan.placed.length()))
   } else {
     None

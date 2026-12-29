@@ -41,26 +41,37 @@ fn Routes::blocked(
   site : Placement,
   skip~ : Int32 = -1,
 ) -> Bool {
-  if self.boxes.any_hit(site.rect, j => j != skip) {
+  self.any_conflict(point, site, j => j != skip)
+}
+
+///|
+/// A slot can be hit through both its box and path. The visitor may stop early.
+fn Routes::any_conflict(
+  self : Routes,
+  point : Point,
+  site : Placement,
+  accept : (Int32) -> Bool,
+) -> Bool {
+  if self.boxes.any_hit(site.rect, accept) {
     return true
   }
   let line = point.leader(site)
   let long = line.gap() > 6
   if long &&
     self.boxes.any_hit(line.bounds(), j => {
-      j != skip && line.hits(self.boxes.boxes[j].unwrap())
+      line.hits(self.boxes.boxes[j].unwrap()) && accept(j)
     }) {
     return true
   }
   if self.lines.any_hit(site.rect, j => {
       let other = self.paths[j].unwrap()
-      j != skip && other.gap() > 6 && other.hits(site.rect)
+      other.gap() > 6 && other.hits(site.rect) && accept(j)
     }) {
     return true
   }
   self.lines.any_hit(line.bounds(), j => {
     let other = self.paths[j].unwrap()
-    j != skip && (long || other.gap() > 6) && line.crosses(other)
+    (long || other.gap() > 6) && line.crosses(other) && accept(j)
   })
 }
 
@@ -71,6 +82,7 @@ fn solve_dense(
   groups : Array[Candidates],
   previous? : Map[String, Anchor],
   locks~ : Array[LabelLock] = [],
+  joint~ : Bool = false,
 ) -> Layout raise InvalidScene {
   let routes = Routes::new(groups.length())
   let pinned = reserve(groups, locks, routes)
@@ -112,6 +124,10 @@ fn solve_dense(
     }
   }
   fill()
+  if joint {
+    improve_routes(groups, order, result, routes, pinned)
+    fill()
+  }
   if previous is Some(history) {
     for i in order {
       let g = groups[i]

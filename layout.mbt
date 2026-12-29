@@ -2,12 +2,19 @@
 /// Right uses one anchor per point; Greedy tries all eight. Repair also moves
 /// one blocker at a time without dropping previously placed points.
 /// Dense adds routed, variable-distance placements after repair.
+/// Joint retains those IDs and searches for coordinated local moves.
 #derive(Eq, Debug)
 pub(all) enum Strategy {
   Right
   Greedy
   Repair
   Dense
+  Joint
+}
+
+///|
+pub fn Strategy::uses_leaders(self : Strategy) -> Bool {
+  self is Dense || self is Joint
 }
 
 ///|
@@ -118,8 +125,8 @@ pub fn Scene::layout(
   self : Scene,
   strategy~ : Strategy = Repair,
 ) -> Layout raise InvalidScene {
-  if strategy is Dense {
-    return solve_dense(self.dense_candidates())
+  if strategy.uses_leaders() {
+    return solve_dense(self.dense_candidates(), joint=strategy is Joint)
   }
   let groups = self.candidates(right_only=strategy is Right)
   let result = solve(groups, strategy is Repair)
