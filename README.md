@@ -14,13 +14,19 @@ LabelFlow 帮地图、散点图和工程图选择标签位置。在日本城市�
 
 打开[交互演示](https://amarantosy1.github.io/labelflow/)。浏览器在本地运行 MoonBit 编译的布局和投影引擎，地图数据与程序打包在一起，不请求外部瓦片。也可以在仓库根目录运行 `python3 scripts/playground.py`，离线打开生成的 `_build/LabelFlow.html`。生成文件需要 MoonBit 和 Python 3.9+。地图功能在主分支和 Pages 上提供，0.2.0 发行包只包含此前的三个场景。
 
-先在「可见标签」下交替点「密集布局」和「联合换位」。浅绿色标出联合换位多显示的地名，空心圆表示隐藏点。初始桌面视图多显示 6 个地名，平均引线从 10.8 增至 12.6 像素。数字包含短连接和斜线，按实际线段长度取平均。切换保留视口和锁定，重置上一帧方向。
+先在「可见标签」下交替点「密集布局」和「联合换位」。浅绿色标出联合换位多显示的地名，空心圆表示隐藏点。初始桌面视图多显示 6 个地名，平均引线从 10.8 增至 12.6 像素。数字包含短连接和斜线，按实际线段长度取平均。切换保留视口和锁定，重置跟随历史与统计。
 
 1. 在「日本城市」将「地物避让」切到「关闭」，橙框表示标签进入保护区。依次选择「机场与水系」「含铁路」观察变化。点击「隐藏原因」里的城市，地图会定位并放大到 4 倍。也可以从列表中选择东京，拖动或用方向键平移，用加减按钮调整缩放。窄屏采用独立视口，可见数量会变化。
-2. 选「模拟港区」，保持默认策略和「尽量沿用上一帧方向」，点击「回放 33 帧」。港区向左平移 80 像素再返回，图例固定。连续两帧都可见的 702 对标签中，独立布局换向 18 次，沿用历史方向时换向 9 次。
+2. 选「模拟港区」，保持默认策略和「稳定跟随点位」，在「动态稳定性」选择「平移往返」，点击「回放 33 帧」。港区向左平移 80 像素再返回。连续两帧都可见的 702 对标签中，独立布局换向 18 次，跟随布局换向 5 次。
 3. 选散点图，在八方向贪心和局部换位间切换。左上角由只显示 R17 变为同时显示 R17 和 R18。
-4. 选电路板，查看禁放区和隐藏原因。点击「导出 JSON」，可将这次的可见方向交给命令行继续使用。
+4. 选电路板，查看禁放区和隐藏原因。拖动画布或用方向键平移，缩放时禁放区保持原位。点击「导出 JSON」，可将可见标签的方向和间距交给命令行继续使用。
 5. 点「导入 GeoJSON」→「填入站点示例」→「导入并布局」，也可以选择文件或粘贴内容。「我的数据」在离线地理底图上显示自己的点位，可拖动、定位、切换策略和导出布局报告。数据仅在页面内处理，切换场景会保留，刷新后清除。浏览器限制为 2 MiB 和 1,000 个点，导入失败保留原视图。
+
+### 动态稳定性
+
+所有场景都能回放平移和缩放。试试日本城市的「缩放往返」。桌面默认设置下，独立布局跳变 332 次，跟随布局跳变 85 次，平均相对位移从 11.24 降到 3.03 像素。单帧闪烁从 0 次增至 3 次。统计已扣除点位本身的移动，单次相对位移达到 12 个逻辑像素计一次跳变。
+
+[12 条轨迹的评测与复现](docs/motion.md)还比较了旧版仅沿用方向的策略。跟随功能在主分支和 Pages 提供，Mooncakes 0.2.0 仍使用旧接口。
 
 ### 锁定重要标签
 
@@ -31,7 +37,7 @@ LabelFlow 帮地图、散点图和工程图选择标签位置。在日本城市�
 
 ## 从经纬度到标签
 
-[区域数据](examples/geo/README.md)包含 Natural Earth 收录的 69 个日本城市点及周边陆地与湖泊。独立的 [geo 包](geo/pkg.generated.mbti)通过 `@geo.project(longitude, latitude)` 将经纬度转换为归一化 Web Mercator 坐标。演示在缩放时保持文字尺寸不变，裁掉视口外的点，以 Natural Earth 的稳定 ID 关联历史方向。日本城市和导入点位共用[离线底图](examples/geo/README.md)，包含全球陆地、湖泊、河流、机场及东亚部分区域的铁路。交通地物和河流按比例尺取舍，悬停在机场符号上可查看名称。单点导入采用区域视图，密集点集放大至街区尺度时底图可能缺少细节。地图经过概化，不能用于导航。
+[区域数据](examples/geo/README.md)包含 Natural Earth 收录的 69 个日本城市点及周边陆地与湖泊。独立的 [geo 包](geo/pkg.generated.mbti)通过 `@geo.project(longitude, latitude)` 将经纬度转换为归一化 Web Mercator 坐标。演示在缩放时保持文字尺寸不变，裁掉视口外的点，以 Natural Earth 的稳定 ID 关联历史方向与间距。日本城市和导入点位共用[离线底图](examples/geo/README.md)，包含全球陆地、湖泊、河流、机场及东亚部分区域的铁路。交通地物和河流按比例尺取舍，悬停在机场符号上可查看名称。单点导入采用区域视图，密集点集放大至街区尺度时底图可能缺少细节。地图经过概化，不能用于导航。
 
 ### 地物避让
 
@@ -109,20 +115,22 @@ moon run cmd/labelflow -- examples/stations.geojson --geojson --strategy dense -
 moon run cmd/labelflow -- examples/stations.geojson --geojson --strategy dense --locks locked.json --svg > locked.svg
 ```
 
-[锁定文件](examples/stations-locks.json)按数组顺序预留位置。`{"id":"S08","anchor":"N","gap":36}` 要求在点位正上方 36 像素处显示，`{"id":"S09"}` 则在每帧优先选择最近可用位置。可将带 `locks` 数组的网页或 CLI 报告传给 `--locks`。点位 ID 和视口应与目标场景对应。锁定支持 `dense` 和 `joint`，可与 `--previous` 同用。
+[锁定文件](examples/stations-locks.json)按数组顺序预留位置。`{"id":"S08","anchor":"N","gap":36}` 要求在点位正上方 36 像素处显示，`{"id":"S09"}` 则在每帧优先选择最近可用位置。可将带 `locks` 数组的网页或 CLI 报告传给 `--locks`。点位 ID 和视口应与目标场景对应。锁定支持 `dense` 和 `joint`，可与 `--track` 或 `--previous` 同用。
 
 主分支库提供 `Scene::dense_candidates`、`Scene::locked_layout` 和 `Scene::leader_report`。审计时向 `Scene::verify` 传入对应的 `strategy=Dense` 或 `strategy=Joint` 和同一组 `locks`。从 0.2.0 迁移时，请检查枚举的穷举匹配，新增分支为策略 `Dense`、`Joint` 和隐藏原因 `Locked`。
 
 ## 连续两帧
 
-命令行可以从上一个报告读取方向。下面将港区地标整体左移 20 像素，禁放区保持不动。命令在仓库根目录运行，输出为 `frame1.json` 和 `frame2.svg`。
+命令行可以从上一个报告读取方向与间距。下面将港区地标整体左移 20 像素，禁放区保持不动。命令在仓库根目录运行，输出为 `frame1.json` 和 `frame2.svg`。
 
 ```sh
 moon run cmd/labelflow -- examples/harbor.json > frame1.json
-python3 -c 'import json; s=json.load(open("examples/harbor.json")); s["points"]=[dict(p,x=p["x"]-20) for p in s["points"]]; print(json.dumps(s))' | moon run cmd/labelflow -- - --previous frame1.json --svg > frame2.svg
+python3 -c 'import json; s=json.load(open("examples/harbor.json")); s["points"]=[dict(p,x=p["x"]-20) for p in s["points"]]; print(json.dumps(s))' | moon run cmd/labelflow -- - --track frame1.json --svg > frame2.svg
 ```
 
-省略 `--svg` 就能获得可继续传入下一帧的 JSON。完整语法为 `FILE|- [--geojson [--label FIELD]] [--strategy right|greedy|repair|dense|joint] [--locks LOCKS.json] [--previous REPORT.json] [--svg]`。另有独立的 `FILE|- [--geojson [--label FIELD]] --compare` 用于静态对比。历史报告只读取 `placed` 中的 `id` 和 `anchor`，忽略旧坐标。新增或离开视口的点无需保留历史。固定右侧策略始终只尝试右侧。
+省略 `--svg` 就能获得可继续传入下一帧的 JSON。完整语法为 `FILE|- [--geojson [--label FIELD]] [--strategy right|greedy|repair|dense|joint] [--locks LOCKS.json] [--track REPORT.json | --previous REPORT.json] [--svg]`。另有独立的 `FILE|- [--geojson [--label FIELD]] --compare` 用于静态对比。
+
+`--track` 按 `placed` 中的 `id`、`anchor` 和 `gap` 跟随点位，省略间距时按 6 像素处理。兼容选项 `--previous` 只沿用方向。两者互斥，均忽略旧坐标。新增或离开视口的点无需保留历史。固定右侧策略始终只尝试右侧。
 
 ## 输入与输出
 
