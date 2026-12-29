@@ -44,9 +44,14 @@ def main():
         path = Path(folder) / "cities.json"
         for side in (4096, 8192, 16384):
             path.write_text(json.dumps(world(rows, side)), encoding="utf-8")
-            for mode in ("dense",):
+            for mode in ("dense", "joint"):
                 output, ms = measure(BINARY, path, mode, args.repeat)
                 report = json.loads(output)
+                ids = {p["id"] for p in report["placed"]}
+                if mode == "dense":
+                    baseline = ids
+                else:
+                    assert baseline <= ids, "joint lost a dense placement"
                 mean, count = metrics(report)
                 print(side, mode, report["visible"], count, f"{mean:.2f}", f"{ms:.2f}", flush=True)
 

@@ -5,7 +5,7 @@ import { prepareAtlas, baseLayers, protectedBoxes, affectedLabels } from './atla
 import { camera, mapScene, prepareMap, prepareImported } from './map.mjs';
 
 const js = readFileSync('_build/js/release/build/web/web.js');
-const { project_geo, place, import_geojson, protect_features, place_locked } = await import('data:text/javascript;base64,' + js.toString('base64'));
+const { project_geo, place, import_geojson, protect_features, place_locked, place_joint_locked } = await import('data:text/javascript;base64,' + js.toString('base64'));
 const data = JSON.parse(readFileSync('examples/geo/japan.json'));
 const map = prepareMap(data,project_geo);
 assert.match(JSON.parse(project_geo('[[0,95]]')).error,/invalid/);
@@ -71,7 +71,7 @@ const local = prepareImported(imported);
 const desktop = mapScene(local,camera(local,760,480,1,0,0));
 assert.deepEqual(desktop,imported.scene);
 assert.equal(mapScene(local,camera(local,400,390,1,0,0)).points.length,20);
-for (const mode of ['right','greedy','repair','dense']) {
+for (const mode of ['right','greedy','repair','dense','joint']) {
   const native = execFileSync('_build/native/release/build/cmd/labelflow/labelflow.exe',
     [path,'--geojson','--strategy',mode]);
   assert.deepEqual(JSON.parse(place(JSON.stringify(desktop),mode,'')),JSON.parse(native));
@@ -82,7 +82,7 @@ assert.equal(JSON.parse(import_geojson(JSON.stringify(row),'station')).locations
 assert.match(JSON.parse(import_geojson(sample,'station')).error,/features\[0\].properties.station/);
 const tooMany = {type:'FeatureCollection',features:Array(1001).fill(row)};
 assert.match(JSON.parse(import_geojson(JSON.stringify(tooMany),'station')).error,/1000/);
-console.log('GeoJSON: all four Native reports match desktop, field and size checks passed');
+console.log('GeoJSON: all five Native reports match desktop, field and size checks passed');
 
 function atLocations(coords) {
   const features=coords.map((coordinates,i)=>({type:'Feature',geometry:{type:'Point',coordinates},properties:{name:String(i)}}));
@@ -168,14 +168,14 @@ function verifyLeaders(scene,plan) {
 }
 
 for (const [project,w,h] of [[map,760,480],[map,400,390],[local,760,480]]) {
-  let previous='';
+  const histories=new Map();
   for (const [z,x,y] of [[1,0,0],[1,17,-27],[1.5,0,25],[4,tokyo.x,tokyo.y],[1,0,0]]) {
     const view=camera(project,w,h,z,x,y);
     const scene=mapScene(project,view);
     const layers=baseLayers(atlas,project,view);
     const boxes=protectedBoxes(layers,view,protect_features,true);
     const input=JSON.stringify({...scene,obstacles:boxes});
-    if (!previous && project===map && w===760) {
+    if (!histories.size && project===map && w===760) {
       const water=protectedBoxes(layers,view,protect_features,false);
       for (const mode of ['repair','dense']) {
         const original=JSON.parse(place(JSON.stringify(scene),mode,''));
@@ -189,37 +189,45 @@ for (const [project,w,h] of [[map,760,480],[map,400,390],[local,760,480]]) {
       assert.equal(waterPlan.visible,48);
       assert.equal(affectedLabels(waterPlan,water).size,0);
     }
-    for (const mode of ['right','greedy','repair','dense']) {
+    for (const mode of ['right','greedy','repair','dense','joint']) {
+      const previous=histories.get(mode) || '';
       const report=JSON.parse(place(input,mode,previous));
+      histories.set(mode,JSON.stringify(report));
       assert.equal(report.total,scene.points.length);
       assert.equal(affectedLabels(report,boxes).size,0);
       verifyGeography(layers,report);
-      if (mode==='dense') {
+      if (mode==='dense' || mode==='joint') {
         verifyLeaders(scene,report);
         if (project===map && w===760 && (!previous || z===4)) {
-          assert.equal(report.visible,z===4?10:45);
+          assert.equal(report.visible,z===4?10:mode==='joint'?51:45);
           assert.ok(report.placed.some(p=>p.id===tokyo.id && p.gap>6));
         }
-        previous=JSON.stringify(report);
+        if (mode==='joint') {
+          const ids=new Set(report.placed.map(p=>p.id));
+          const dense=JSON.parse(place(input,'dense',''));
+          assert.ok(dense.placed.every(p=>ids.has(p.id)));
+        }
       }
     }
   }
 }
-console.log('Protected maps: 60 reports checked against source segments, lake fill and airport symbols');
+console.log('Protected maps: 75 reports checked against source segments, lake fill and airport symbols');
 
 const locksFile='examples/stations-locks.json';
 const lockText=readFileSync(locksFile,'utf8');
-const locked=JSON.parse(place_locked(JSON.stringify(desktop),lockText,''));
-const lockArgs=[path,'--geojson','--strategy','dense','--locks',locksFile];
 const nativeCLI='_build/native/release/build/cmd/labelflow/labelflow.exe';
-assert.deepEqual(locked,JSON.parse(execFileSync(nativeCLI,lockArgs)));
-verifyLeaders(desktop,locked);
-assert.deepEqual(locked.locks,JSON.parse(lockText));
-const plaza=locked.placed.find(p=>p.id==='S08');
-assert.equal(plaza.anchor,'N');
-assert.equal(plaza.gap,36);
-assert.ok(locked.placed.some(p=>p.id==='S09'));
-const {x1,y1,x2,y2}=plaza.leader;
-assert.ok(execFileSync(nativeCLI,[...lockArgs,'--svg'],{encoding:'utf8'}).includes('M'+x1+' '+y1+'L'+x2+' '+y2));
-assert.match(JSON.parse(place_locked(JSON.stringify(desktop),'[{"id":"X","gap":9}]','')).error,/anchor/);
+for (const [mode,solve] of [['dense',place_locked],['joint',place_joint_locked]]) {
+  const locked=JSON.parse(solve(JSON.stringify(desktop),lockText,''));
+  const lockArgs=[path,'--geojson','--strategy',mode,'--locks',locksFile];
+  assert.deepEqual(locked,JSON.parse(execFileSync(nativeCLI,lockArgs)));
+  verifyLeaders(desktop,locked);
+  assert.deepEqual(locked.locks,JSON.parse(lockText));
+  const plaza=locked.placed.find(p=>p.id==='S08');
+  assert.equal(plaza.anchor,'N');
+  assert.equal(plaza.gap,36);
+  assert.ok(locked.placed.some(p=>p.id==='S09'));
+  const {x1,y1,x2,y2}=plaza.leader;
+  assert.ok(execFileSync(nativeCLI,[...lockArgs,'--svg'],{encoding:'utf8'}).includes('M'+x1+' '+y1+'L'+x2+' '+y2));
+  assert.match(JSON.parse(solve(JSON.stringify(desktop),'[{"id":"X","gap":9}]','')).error,/anchor/);
+}
 console.log('Locks: CLI, SVG and JS agree on exact, prioritized and invalid locks');

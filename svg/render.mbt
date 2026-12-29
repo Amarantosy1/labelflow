@@ -90,6 +90,7 @@ pub fn render_locked(
   scene : @flow.Scene,
   locks : Array[@flow.LabelLock],
   previous? : Map[String, @flow.Anchor],
+  strategy~ : @flow.Strategy = Dense,
 ) -> String raise @flow.InvalidScene {
-  document(scene, scene.locked_layout(locks, previous?))
+  document(scene, scene.locked_layout(locks, previous?, strategy~))
 }

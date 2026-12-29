@@ -10,6 +10,7 @@ pub fn place(input : String, mode : String, previous : String) -> String {
       "greedy" => Greedy
       "repair" => Repair
       "dense" => Dense
+      "joint" => Joint
       _ => return "{\"error\":\"unknown strategy\"}"
     }
     let plan = if previous.is_empty() {
@@ -17,7 +18,11 @@ pub fn place(input : String, mode : String, previous : String) -> String {
     } else {
       scene.relayout(@flow.parse_anchors(previous[:]), strategy~)
     }
-    (if strategy is Dense { scene.leader_report(plan) } else { plan.report() }).stringify()
+    (if strategy.uses_leaders() {
+      scene.leader_report(plan)
+    } else {
+      plan.report()
+    }).stringify()
   } catch {
     @flow.InvalidScene(message) => {
       let err : @json.Json = { "error": message }
@@ -87,6 +92,26 @@ pub fn place_locked(
   raw_locks : String,
   previous : String,
 ) -> String {
+  locked_report(input, raw_locks, previous, Dense)
+}
+
+///|
+#export_name("place_joint_locked")
+pub fn place_joint_locked(
+  input : String,
+  raw_locks : String,
+  previous : String,
+) -> String {
+  locked_report(input, raw_locks, previous, Joint)
+}
+
+///|
+fn locked_report(
+  input : String,
+  raw_locks : String,
+  previous : String,
+  strategy : @flow.Strategy,
+) -> String {
   try {
     let scene = @flow.Scene::parse(input[:])
     let locks = @flow.parse_locks(raw_locks[:])
@@ -95,7 +120,7 @@ pub fn place_locked(
     } else {
       Some(@flow.parse_anchors(previous[:]))
     }
-    let plan = scene.locked_layout(locks, previous?)
+    let plan = scene.locked_layout(locks, previous?, strategy~)
     scene.leader_report(plan, locks~).stringify()
   } catch {
     @flow.InvalidScene(message) => {

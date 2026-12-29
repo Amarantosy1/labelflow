@@ -52,7 +52,10 @@ test "GeoJSON field selection composes with existing output flags" {
 }
 
 ///|
-test "only dense accepts lock reservations and may combine them with history" {
+test "dense and joint accept lock reservations and may combine them with history" {
+  assert_true(
+    options(["-", "--strategy", "joint", "--locks", "p.json"]).strategy is Joint,
+  )
   let opts = options([
     "-", "--strategy", "dense", "--locks", "p.json", "--previous", "r.json", "--svg",
   ])

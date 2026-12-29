@@ -1,5 +1,5 @@
 ///|
-let usage = "Usage: labelflow FILE|- [--geojson [--label FIELD]] [--strategy right|greedy|repair|dense] [--locks LOCKS.json] [--previous REPORT.json] [--svg] | labelflow FILE|- [--geojson [--label FIELD]] --compare"
+let usage = "Usage: labelflow FILE|- [--geojson [--label FIELD]] [--strategy right|greedy|repair|dense|joint] [--locks LOCKS.json] [--previous REPORT.json] [--svg] | labelflow FILE|- [--geojson [--label FIELD]] --compare"
 
 ///|
 priv struct Options {
@@ -49,9 +49,10 @@ fn options(args : ArrayView[String]) -> Options raise {
     ["--strategy", "right"] => Right
     ["--strategy", "greedy"] => Greedy
     ["--strategy", "dense"] => Dense
+    ["--strategy", "joint"] => Joint
     _ => fail(usage)
   }
-  if locks is Some(_) && !(strategy is Dense) {
+  if locks is Some(_) && !strategy.uses_leaders() {
     fail(usage)
   }
   { file, geo_label, strategy, svg, previous, locks, compare: false, }
@@ -94,9 +95,11 @@ async fn run(args : ArrayView[String]) -> Unit {
     }
     let locks = @flow.parse_locks(raw[:])
     if opts.svg {
-      println(@svg.render_locked(scene, locks, previous?))
+      println(
+        @svg.render_locked(scene, locks, previous?, strategy=opts.strategy),
+      )
     } else {
-      let plan = scene.locked_layout(locks, previous?)
+      let plan = scene.locked_layout(locks, previous?, strategy=opts.strategy)
       println(scene.leader_report(plan, locks~).stringify(indent=2))
     }
     return
@@ -116,7 +119,7 @@ async fn run(args : ArrayView[String]) -> Unit {
     Some(history) => scene.relayout(history, strategy=opts.strategy)
   }
   println(
-    (if opts.strategy is Dense {
+    (if opts.strategy.uses_leaders() {
       scene.leader_report(plan)
     } else {
       plan.report()

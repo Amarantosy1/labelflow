@@ -12,7 +12,7 @@ pub fn render(@labelflow.Scene, strategy? : @labelflow.Strategy) -> String raise
 
 pub fn render_frame(@labelflow.Scene, Map[String, @labelflow.Anchor], strategy? : @labelflow.Strategy) -> String raise @labelflow.InvalidScene
 
-pub fn render_locked(@labelflow.Scene, Array[@labelflow.LabelLock], previous? : Map[String, @labelflow.Anchor]) -> String raise @labelflow.InvalidScene
+pub fn render_locked(@labelflow.Scene, Array[@labelflow.LabelLock], previous? : Map[String, @labelflow.Anchor], strategy? : @labelflow.Strategy) -> String raise @labelflow.InvalidScene
 
 // Errors
 
