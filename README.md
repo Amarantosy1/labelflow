@@ -6,13 +6,15 @@
 
 **Deterministic point-label placement for MoonBit.** Supply coordinates, priorities and measured label sizes. Get collision-free boxes, anchor directions and a reason for every omitted label. The portable core and SVG renderer use only the MoonBit standard library.
 
-LabelFlow 帮地图、散点图和工程图选择标签位置。在日本城市的桌面初始视口中，保护机场、河湖和铁路后，固定距离布局显示 40/52 个地名。密集布局让另外 5 个地名沿引线外移，可见数提高到 **45/52**，没有文字框进入保护区。定位东京放大到 4 倍，同样的对比是 **8/10 → 10/10**。空心圆表示未标注的点。
+LabelFlow 帮地图、散点图和工程图选择标签位置。在日本城市的桌面初始视口中，保护机场、河湖和铁路后，固定距离局部换位显示 40/52 个地名，密集布局显示 45/52 个，联合换位显示 **51/52** 个。没有文字框进入保护区。酒田与鹤冈无法同时放下，[逐对枚举](docs/verification.md#为什么只能显示-51-个地名)证明 51 是这个视口在当前候选集和约束下的上限。
 
 [![日本城市标注与地物避让](docs/japan.png)](https://amarantosy1.github.io/labelflow/)
 
 ## 先试一下
 
 打开[交互演示](https://amarantosy1.github.io/labelflow/)。浏览器在本地运行 MoonBit 编译的布局和投影引擎，地图数据与程序打包在一起，不请求外部瓦片。也可以在仓库根目录运行 `python3 scripts/playground.py`，离线打开生成的 `_build/LabelFlow.html`。生成文件需要 MoonBit 和 Python 3.9+。地图功能在主分支和 Pages 上提供，0.2.0 发行包只包含此前的三个场景。
+
+先在「可见标签」下交替点「密集布局」和「联合换位」。浅绿色标出联合换位多显示的地名，空心圆表示隐藏点。初始桌面视图多显示 6 个地名，平均引线从 10.8 增至 12.6 像素。数字包含短连接和斜线，按实际线段长度取平均。切换保留视口和锁定，重置上一帧方向。
 
 1. 在「日本城市」将「地物避让」切到「关闭」，橙框表示标签进入保护区。依次选择「机场与水系」「含铁路」观察变化。点击「隐藏原因」里的城市，地图会定位并放大到 4 倍。也可以从列表中选择东京，拖动或用方向键平移，用加减按钮调整缩放。窄屏采用独立视口，可见数量会变化。
 2. 选「模拟港区」，保持默认策略和「尽量沿用上一帧方向」，点击「回放 33 帧」。港区向左平移 80 像素再返回，图例固定。连续两帧都可见的 702 对标签中，独立布局换向 18 次，沿用历史方向时换向 9 次。
@@ -22,10 +24,10 @@ LabelFlow 帮地图、散点图和工程图选择标签位置。在日本城市�
 
 ### 锁定重要标签
 
-在「日本城市」或「我的数据」使用「密集布局 · 可变距离」。点击文字框锁定位置，标签变蓝。拖动和缩放时，它会保持相对点位的方向和像素间距。也可以先定位城市再点「锁定当前」，或在「隐藏原因」中点「锁定」，让该点优先选位，首次放下后固定。
+在「日本城市」或「我的数据」使用「联合换位」或「密集布局」。点击文字框锁定位置，标签变蓝。拖动和缩放时，它会保持相对点位的方向和像素间距。也可以先定位城市再点「锁定当前」，或在「隐藏原因」中点「锁定」，让该点优先选位，首次放下后固定。
 
 - 遇到边界、其他点、受保护地物或更早的锁定，原位置可能无法使用。锁定栏会显示「受阻」或「视口外」，回到可用位置时自动恢复。优先保留重要标签有时会减少普通标签的可见数。
-- 再点文字框或锁定栏中的名字即可解锁。切换策略会暂停锁定，切回密集布局后恢复。两张地图分别保存锁定，重新导入会清除上一批导入点的锁定，刷新页面会清空全部锁定。可提前导出 JSON 保存。
+- 再点文字框或锁定栏中的名字即可解锁。切到固定距离策略时暂停锁定，切回上述任一策略后恢复。两张地图分别保存锁定，重新导入会清除上一批导入点的锁定，刷新页面会清空全部锁定。可提前导出 JSON 保存。
 
 ## 从经纬度到标签
 
@@ -33,13 +35,13 @@ LabelFlow 帮地图、散点图和工程图选择标签位置。在日本城市�
 
 ### 地物避让
 
-| 日本城市初始桌面视口 | 固定右侧 | 八方向贪心 | 局部换位 | 密集布局（地图默认） | 密集布局进入保护区的标签 |
-|---|---:|---:|---:|---:|---:|
-| 关闭 | 32 | 47 | 48 | 48 | 25（按全部地物检查） |
-| 机场与水系 | 26 | 42 | 45 | 48 | 0（只检查机场与河湖） |
-| 含铁路（默认） | 15 | 37 | 40 | 45 | 0（按全部地物检查） |
+| 日本城市初始桌面视口 | 固定右侧 | 八方向贪心 | 局部换位 | 密集布局 | 联合换位（地图默认） | 联合换位进入保护区的标签 |
+|---|---:|---:|---:|---:|---:|---:|
+| 关闭 | 32 | 47 | 48 | 48 | 52 | 27（按全部地物检查） |
+| 机场与水系 | 26 | 42 | 45 | 48 | 52 | 0（只检查机场与河湖） |
+| 含铁路（默认） | 15 | 37 | 40 | 45 | 51 | 0（按全部地物检查） |
 
-密集布局先用 6 像素间距尝试八个方向，再为未放下的标签尝试 12、18、26、36、48、64 像素。外移引线避开其他文字框、点位保护区和连接线。所有候选都受阻时保留点位，隐藏文字。保护范围不包括海岸线，点位和引线仍可与底图相交。统计按标签计数，同一标签碰到多处地物只计一次。详情见[实现说明](docs/design.md)和[复现步骤](docs/verification.md)。
+联合换位从密集布局出发，每次协调最多三个标签。先尝试增加可见数，再尝试缩短总线长，始终保留原有可见点位。引线可能随可见数增加而变长。密集布局先用 6 像素间距尝试八个方向，再为未放下的标签尝试 12、18、26、36、48、64 像素。外移引线避开其他文字框、点位保护区和连接线。所有候选都受阻时保留点位，隐藏文字。保护范围不包括海岸线，点位和引线仍可与底图相交。统计按标签计数，同一标签碰到多处地物只计一次。详情见[实现说明](docs/design.md)和[复现步骤](docs/verification.md)。
 
 网页从当前视口生成保护区。CLI 的 `--geojson` 只导入点数据，调用库时可通过 `@geo.Features::obstacles` 将屏幕坐标下的地物转换成 `Scene.obstacles`。以下命令可复核关闭避让时初始桌面视口的布局。使用 [预投影输入](examples/japan.json) 即可复现，无需下载原始数据。
 
@@ -47,6 +49,7 @@ LabelFlow 帮地图、散点图和工程图选择标签位置。在日本城市�
 moon run cmd/labelflow -- examples/japan.json --strategy right
 moon run cmd/labelflow -- examples/japan.json --strategy greedy
 moon run cmd/labelflow -- examples/japan.json
+moon run cmd/labelflow -- examples/japan.json --strategy joint --svg > japan.svg
 ```
 
 ### 导入自己的 GeoJSON
@@ -63,6 +66,8 @@ moon run cmd/labelflow -- - --geojson --label name --compare < examples/stations
 `@geo.parse_geojson` 默认最多读取 100000 个点。`@geo.fit_points` 用 Web Mercator 等比取景，自动处理跨日期变更线的点集，返回默认 760 × 480 的 `scene` 和保留小数的像素位置 `positions`。标签宽度按字符估算。CLI 每次根据整份数据重新取景，需要固定视口时可直接使用下方的像素场景格式。
 
 ## 大规模标注
+
+在 Natural Earth 的 7,342 个真实地点上，世界投影边长为 8,192 像素时，联合换位比密集布局多显示 230 个地名（3,138 → 3,368）。本机 Native 命令行耗时中位数从 137 ms 增至 174 ms。[三个比例尺的完整对照和复现方法](docs/performance.md#真实地点的联合换位基准)
 
 核心使用稀疏网格索引。5,000 点的均匀分布样例中，默认 repair 策略放下 3,188 个标签，本机 Native 命令行耗时中位数从 v0.1.0 的 628 毫秒降至 28 毫秒。该结果包含输入、核验和输出，取决于机器和点的分布。[完整数据与复现步骤](docs/performance.md)
 
@@ -88,25 +93,25 @@ moon run cmd/labelflow -- examples/board.json --strategy greedy --svg > board.sv
 moon run cmd/labelflow -- - --strategy right < examples/scatter.json
 ```
 
-| 场景 | 点数 | 仅右侧 right | 八方向 greedy | 默认 repair | 密集 dense |
-|---|---:|---:|---:|---:|---:|
-| [日本城市，关闭地物避让](examples/japan.json) | 52 | 32 | 47 | 48 | 48 |
-| [港区地标](examples/harbor.json) · [对照图](examples/harbor.svg) | 25 | 13 | 22 | 22 | 23 |
-| [散点标注](examples/scatter.json) · [对照图](examples/scatter.svg) | 18 | 4 | 15 | 16 | 17 |
-| [电路板说明](examples/board.json) · [对照图](examples/board.svg) | 7 | 4 | 6 | 6 | 7 |
+| 场景 | 点数 | 仅右侧 right | 八方向 greedy | 默认 repair | 密集 dense | 联合 joint |
+|---|---:|---:|---:|---:|---:|---:|
+| [日本城市，关闭地物避让](examples/japan.json) | 52 | 32 | 47 | 48 | 48 | 52 |
+| [港区地标](examples/harbor.json) · [对照图](examples/harbor.svg) | 25 | 13 | 22 | 22 | 23 | 25 |
+| [散点标注](examples/scatter.json) · [对照图](examples/scatter.svg) | 18 | 4 | 15 | 16 | 17 | 18 |
+| [电路板说明](examples/board.json) · [对照图](examples/board.svg) | 7 | 4 | 6 | 6 | 7 | 7 |
 
 ## 从命令行锁定站点
 
-主分支的命令行和库默认仍使用 `repair`。选择 `dense` 后，报告为每个可见标签增加轴向间距 `gap` 和引线端点 `leader`。对角线的横纵偏移都等于 `gap`。以下示例显示 19/20 个站点，再从报告读取锁定并生成 SVG。
+主分支的命令行和库默认仍使用 `repair`。选择 `dense` 或 `joint` 后，报告为每个可见标签增加轴向间距 `gap` 和引线端点 `leader`。对角线的横纵偏移都等于 `gap`。以下示例显示 19/20 个站点，再从报告读取锁定并生成 SVG。
 
 ```sh
 moon run cmd/labelflow -- examples/stations.geojson --geojson --strategy dense --locks examples/stations-locks.json > locked.json
 moon run cmd/labelflow -- examples/stations.geojson --geojson --strategy dense --locks locked.json --svg > locked.svg
 ```
 
-[锁定文件](examples/stations-locks.json)按数组顺序预留位置。`{"id":"S08","anchor":"N","gap":36}` 要求在点位正上方 36 像素处显示，`{"id":"S09"}` 则在每帧优先选择最近可用位置。可将带 `locks` 数组的网页或 CLI 报告传给 `--locks`。点位 ID 和视口应与目标场景对应。锁定只支持 `dense`，可与 `--previous` 同用。
+[锁定文件](examples/stations-locks.json)按数组顺序预留位置。`{"id":"S08","anchor":"N","gap":36}` 要求在点位正上方 36 像素处显示，`{"id":"S09"}` 则在每帧优先选择最近可用位置。可将带 `locks` 数组的网页或 CLI 报告传给 `--locks`。点位 ID 和视口应与目标场景对应。锁定支持 `dense` 和 `joint`，可与 `--previous` 同用。
 
-主分支库提供 `Scene::dense_candidates`、`Scene::locked_layout` 和 `Scene::leader_report`。审计时向 `Scene::verify` 传入 `strategy=Dense` 和同一组 `locks`。从 0.2.0 迁移时，请检查枚举的穷举匹配，新增分支为策略 `Dense` 和隐藏原因 `Locked`。
+主分支库提供 `Scene::dense_candidates`、`Scene::locked_layout` 和 `Scene::leader_report`。审计时向 `Scene::verify` 传入对应的 `strategy=Dense` 或 `strategy=Joint` 和同一组 `locks`。从 0.2.0 迁移时，请检查枚举的穷举匹配，新增分支为策略 `Dense`、`Joint` 和隐藏原因 `Locked`。
 
 ## 连续两帧
 
@@ -117,7 +122,7 @@ moon run cmd/labelflow -- examples/harbor.json > frame1.json
 python3 -c 'import json; s=json.load(open("examples/harbor.json")); s["points"]=[dict(p,x=p["x"]-20) for p in s["points"]]; print(json.dumps(s))' | moon run cmd/labelflow -- - --previous frame1.json --svg > frame2.svg
 ```
 
-省略 `--svg` 就能获得可继续传入下一帧的 JSON。完整语法为 `FILE|- [--geojson [--label FIELD]] [--strategy right|greedy|repair|dense] [--locks LOCKS.json] [--previous REPORT.json] [--svg]`。另有独立的 `FILE|- [--geojson [--label FIELD]] --compare` 用于静态对比。历史报告只读取 `placed` 中的 `id` 和 `anchor`，忽略旧坐标。新增或离开视口的点无需保留历史。固定右侧策略始终只尝试右侧。
+省略 `--svg` 就能获得可继续传入下一帧的 JSON。完整语法为 `FILE|- [--geojson [--label FIELD]] [--strategy right|greedy|repair|dense|joint] [--locks LOCKS.json] [--previous REPORT.json] [--svg]`。另有独立的 `FILE|- [--geojson [--label FIELD]] --compare` 用于静态对比。历史报告只读取 `placed` 中的 `id` 和 `anchor`，忽略旧坐标。新增或离开视口的点无需保留历史。固定右侧策略始终只尝试右侧。
 
 ## 输入与输出
 
