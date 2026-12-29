@@ -31,6 +31,7 @@ function checkPan() {
     tick();
     event('pointercancel',132,114);
     assert(!locked.children.length,'a cancelled label drag never pins');
+    const persistent = Array.from(plot.querySelectorAll('.lockable text'));
     const start = pin.getBoundingClientRect();
     event('pointerdown',130,130,pin);
     event('pointermove',129,130);
@@ -53,6 +54,8 @@ function checkPan() {
     const settled = pan.value;
     assert(!pending && layer()!==first && status()!==previous,'release commits and cancels preview');
     assert(document.getElementById('level').textContent==='100%','drag must not activate a pin');
+    const reused=persistent.filter(t=>t.isConnected);
+    assert(reused.length && !reused.some(t=>t.closest('.entering')),'continuous labels reuse their nodes without a fade');
     const finalStatus = status();
     home();
     event('pointerdown',130,130);
@@ -91,5 +94,30 @@ function checkPan() {
     delete plot.hasPointerCapture;
     delete plot.releasePointerCapture;
     home();
+  }
+}
+
+function checkDiagram() {
+  const plot=document.getElementById('plot');
+  const layer=()=>plot.querySelector('.diagram-layer');
+  const frames=()=>document.getElementById('frames').textContent;
+  const capture=plot.setPointerCapture, release=plot.hasPointerCapture;
+  const event=(type,x,y)=>plot.dispatchEvent(new PointerEvent(type,
+    {bubbles:true,isPrimary:true,pointerId:12,clientX:x,clientY:y,button:0}));
+  const first=layer();
+  plot.setPointerCapture=()=>{};
+  plot.hasPointerCapture=()=>false;
+  try {
+    event('pointerdown',80,130);
+    event('pointermove',100,160);
+    event('pointercancel',100,160);
+    if (first!==layer() || frames()!=='1 帧') throw Error('diagram drag rollback');
+    event('pointerdown',80,130);
+    event('pointerup',104,145);
+    if (first===layer() || frames()!=='2 帧') throw Error('diagram drag commit');
+  } finally {
+    plot.setPointerCapture=capture;
+    plot.hasPointerCapture=release;
+    document.getElementById('home').click();
   }
 }

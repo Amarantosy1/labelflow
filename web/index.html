@@ -153,6 +153,10 @@ li button.reserve{flex:none;color:#3755a3;margin-left:auto}
   #locked button{max-width:110px}
 }
 #plot{touch-action:none;overflow:hidden}
+@keyframes label-in{0%,32%{opacity:0}100%{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ #plot .entering{animation:label-in 180ms linear both}
+}
 #motion{border-top:1px solid var(--line);padding:14px 20px}
 #motion .row{flex-wrap:wrap;gap:8px}
 #motion select{width:auto;margin:0;padding:0 8px}

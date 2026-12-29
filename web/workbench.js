@@ -94,9 +94,12 @@ function geography(v,base) {
   $('loc').textContent = c ? degree(c.coordinates[1],'N','S')+'  '+degree(c.coordinates[0],'E','W')
     : earth.cities.length+(key === 'custom' ? ' 个点位' : ' 个城市点');
 }
+function attributes(node,attrs) {
+  for (const [name,value] of Object.entries(attrs)) node.setAttribute(name,value);
+}
 function svg(tag, attrs, text, parent = plot) {
   const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
-  for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
+  attributes(node,attrs);
   if (text != null) node.textContent = text;
   parent.appendChild(node);
   return node;
@@ -148,7 +151,15 @@ function showLocks(placed,hidden) {
   }
   plan.locks=[...locks.values()];
 }
+// Reuse text nodes and keep a single entrance clock per visible ID. Moving
+// the label or rebuilding the backdrop must not restart its fade.
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let captions=new Map();
 function draw(scene, dx, base, affected, gains) {
+  if (!steps) captions.clear();
+  const nextCaptions=new Map(), measure=[];
+  const now=performance.now();
+  const fade=steps && remember.checked && !remember.disabled && !reducedMotion.matches;
   const {width, height, points, obstacles} = scene;
   plot.setAttribute('viewBox', [0, 0, width, height].join(' '));
   plot.replaceChildren();
@@ -207,23 +218,41 @@ function draw(scene, dx, base, affected, gains) {
       const endY = label.leader?.y2 ?? Math.max(y,Math.min(y+h,p.y));
       const long=label.gap>6;
       const d='M'+p.x+' '+p.y+'L'+endX+' '+endY;
-      if (long) svg('path',{d,stroke:'white','stroke-width':3,opacity:.8},null,connectors);
+      const link=svg('g',{},null,connectors);
+      if (long) svg('path',{d,stroke:'white','stroke-width':3,opacity:.8},null,link);
       svg('path',{d,class:long?'leader':'stub',stroke:pinned?'#3755a3':long?'#177562':'#398b77',
-        'stroke-width':long?1.4:1},null,connectors);
+        'stroke-width':long?1.4:1},null,link);
       const conflict = affected?.has(p.id);
-      const group=svg('g',{class:(canLock()?'lockable':'caption')+(pinned?' pinned':'')},null,layer);
-      if (canLock()) {
-        group.dataset.label=p.id;
-        svg('title',{},(pinned?'解锁 ':'锁定 ')+p.text+' · '+label.anchor+' / '+label.gap+' px',group);
+      let item=captions.get(p.id);
+      if (!item) {
+        const group=svg('g',{},null,layer);
+        const title=svg('title',{},'',group);
+        const rect=svg('rect',{width:w-1,height:h-1,rx:4},null,group);
+        const text=svg('text',{'font-size':isMap()?14:key==='harbor'?11:10,'font-weight':550,
+          'text-anchor':'middle','dominant-baseline':'central'},p.text,group);
+        if (canLock()) group.dataset.label=p.id;
+        item={group,title,rect,text,start:fade?now:null};
+        measure.push([text,w-5]);
+      } else {
+        layer.append(item.group);
       }
-      svg('rect',{x:x+.5,y:y+.5,width:w-1,height:h-1,rx:4,
+      nextCaptions.set(p.id,item);
+      const {group,title,rect,text}=item;
+      const cls=(canLock()?'lockable':'caption')+(pinned?' pinned':'');
+      group.setAttribute('class',cls);
+      title.textContent=(canLock()?(pinned?'解锁 ':'锁定 '):'')+p.text+' · '+label.anchor+' / '+(label.gap??6)+' px';
+      attributes(rect,{x:x+.5,y:y+.5,
         class:conflict?'over-feature':'label',fill:pinned?'#374e94':selected?'#16765f':conflict?'#fff2dd':extra?'#d6f7e8':'white',
-        stroke:conflict?'#c26821':pinned?'#283f84':selected?'#104a3d':extra?'#23836a':'#c4d6cf','stroke-width':conflict?1.5:.75},null,group);
-      const labelNode = svg('text',{x:x+w/2,y:y+h/2,'font-size':isMap()?14:key==='harbor'?11:10,'font-weight':550,
-        'text-anchor':'middle','dominant-baseline':'central',fill:pinned||selected?'white':'#1b3931'},p.text,group);
-      if (labelNode.getComputedTextLength() > w - 5) {
-        labelNode.setAttribute('textLength',w-5);
-        labelNode.setAttribute('lengthAdjust','spacingAndGlyphs');
+        stroke:conflict?'#c26821':pinned?'#283f84':selected?'#104a3d':extra?'#23836a':'#c4d6cf','stroke-width':conflict?1.5:.75});
+      attributes(text,{x:x+w/2,y:y+h/2,fill:pinned||selected?'white':'#1b3931'});
+      // Never retain an old, now-invalid box. Only new arrivals fade in.
+      if (item.start!==null && (!fade || pinned || selected || now-item.start>=180)) item.start=null;
+      if (item.start!==null) {
+        const delay=(item.start-now)+'ms';
+        for (const node of [group,link]) {
+          node.classList.add('entering');
+          node.style.animationDelay=delay;
+        }
       }
     }
     if (selected) svg('circle',{cx:p.x,cy:p.y,r:7,fill:'none',stroke:'#16765f','stroke-width':2},null,layer);
@@ -237,6 +266,10 @@ function draw(scene, dx, base, affected, gains) {
       marker.dataset.city = p.id;
     }
   }
+  captions=nextCaptions;
+  // Batch layout reads before applying text fitting.
+  const wide=measure.filter(([text,max])=>text.getComputedTextLength()>max);
+  for (const [text,max] of wide) attributes(text,{textLength:max,lengthAdjust:'spacingAndGlyphs'});
 }
 function run(input, strategy, previous) {
   const history=previous ? JSON.stringify(previous) : '';
@@ -449,6 +482,12 @@ $('play').onclick = () => {
   if (timer) return stop();
   reset();
   $('play').textContent = '停止回放';
+  // Reveal a clipped plot once, keeping Stop within reach on short screens.
+  const top=plot.getBoundingClientRect().top;
+  const bottom=$('play').getBoundingClientRect().bottom;
+  if (top<0 || bottom>innerHeight) {
+    window.scrollBy({top:Math.max(top-8,bottom-innerHeight+8),behavior:'instant'});
+  }
   timer = setInterval(() => {
     const step=replayStep(steps+1,$('trajectory').value);
     zoom=step.zoom;

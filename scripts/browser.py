@@ -122,6 +122,7 @@ window.addEventListener('load', () => {
   check(get('visible').textContent === '6');
   check(get('frames').textContent==='1 帧');
   check(get('motion').scrollWidth<=get('motion').clientWidth);
+  checkDiagram();
   get('more').click();
   check(get('level').textContent==='150%' && get('frames').textContent==='2 帧');
   get('plot').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown'}));
@@ -136,7 +137,11 @@ window.addEventListener('load', () => {
   get('mode').value = 'repair';
   get('mode').dispatchEvent(new Event('change'));
   select('harbor');
+  get('plot').scrollIntoView();
+  window.scrollBy(0, 90);
   get('play').click();
+  check(get('plot').getBoundingClientRect().top>=0);
+  check(get('play').getBoundingClientRect().bottom<=innerHeight);
   setTimeout(() => {
     check(get('status').textContent.includes('5/702'));
     check(get('status').textContent.includes('18/702'));
