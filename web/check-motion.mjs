@@ -22,7 +22,15 @@ for (const [x,gap] of [[10,6],[50,6],[50,18],[50,null],[50,18],[null,null],[50,1
   const placed=gap?[{id:'a',anchor:'E',rect:{x:x+gap,y:24,w:24,h:12}}]:[];
   probe.add({points},{placed,visible:placed.length});
 }
-assert.deepEqual(probe.totals,{frames:7,common:2,turns:0,jumps:1,pixels:12,flashes:1,toggles:2,visible:5});
+assert.deepEqual(probe.totals,{frames:7,common:2,turns:0,slides:0,jumps:1,pixels:12,flashes:1,toggles:2,visible:5});
+const side=motionStats();
+for (const [anchor,x] of [['N',10],['N+4',14],['N-8',2],['NE',36]]) {
+  side.add({points:[{id:'p',x:20,y:30}]},
+    {visible:1,placed:[{id:'p',anchor,rect:{x,y:12,w:20,h:12}}]});
+}
+assert.equal(side.totals.slides,2);
+assert.equal(side.totals.turns,1);
+assert.equal(side.totals.jumps,2);
 assert.deepEqual(replayStep(16,'pan'),{dx:-80,zoom:1});
 assert.deepEqual(replayStep(32,'zoom'),{dx:0,zoom:1});
 
@@ -41,7 +49,7 @@ function audit(scene,plan,plain) {
 }
 const samples=[];
 const benchmark=process.argv.includes('--bench');
-const totals=[0,0,0].map(()=>({jumps:0,flashes:0,toggles:0,turns:0,pixels:0,common:0,visible:0}));
+const totals=[0,0,0].map(()=>({jumps:0,flashes:0,toggles:0,turns:0,slides:0,pixels:0,common:0,visible:0}));
 console.log('scene trajectory solver | common turns jumps drift_px toggles flashes visible_frames');
 for (const [name,map,w,h] of [['japan',japan,760,480],['mobile',japan,400,390],
      ['stations',stations,760,480],['harbor'],['scatter'],['board']]) {

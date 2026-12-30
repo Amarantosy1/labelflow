@@ -108,36 +108,42 @@ fn Scene::solve_tracking(
     }
     return (fresh, plan)
   }
-  let groups = self.collect_candidates(
+  let (groups, expanded) = self.candidate_sets(
     false,
     true,
-    dense=strategy.uses_leaders(),
-    locks~,
+    strategy.uses_leaders(),
+    locks,
+    motion=!previous.is_empty(),
   )
   let (fresh, plan) = solve_routes(
     groups,
     strategy,
     locks,
     previous=None,
-    tracking=Some(previous),
+    tracking=Some((previous, expanded)),
     paired~,
   )
   // Rebuild candidates independently of the solver's reordered choices.
-  let audit = self.collect_candidates(
+  let (base, audit) = self.candidate_sets(
     false,
     true,
-    dense=strategy.uses_leaders(),
-    locks~,
+    strategy.uses_leaders(),
+    locks,
+    motion=true,
+    audit=plan,
   )
-  fn check(layout : Layout) -> Unit raise InvalidScene {
-    let errors = verify_candidates(audit, layout, strategy, locks)
+  fn check(
+    sites : Array[Candidates],
+    layout : Layout,
+  ) -> Unit raise InvalidScene {
+    let errors = verify_candidates(sites, layout, strategy, locks)
     if !errors.is_empty() {
       raise InvalidScene(errors.join("; "))
     }
   }
-  check(plan)
+  check(audit, plan)
   if paired {
-    check(fresh)
+    check(base, fresh)
   }
   (fresh, plan)
 }

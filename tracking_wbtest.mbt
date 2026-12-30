@@ -99,6 +99,7 @@ test "continuous paths keep all independent IDs, including grid and lock cases" 
       let (reference, tracked) = scene.track_pair(hints, strategy~, locks~)
       assert_true(reference == fresh)
       assert_true(tracked == plan)
+      assert_true(scene.verify(tracked, strategy~, locks~).is_empty())
       reference.placed.clear()
       reference.hidden.clear()
       assert_true(tracked == plan)
@@ -135,4 +136,42 @@ test "a later refinement opens an earlier three-label recovery" {
   assert_true(
     result == [Some(a.at(E)), Some(b.at(E)), Some(c.at(E)), Some(d.at(E))],
   )
+}
+
+///|
+test "a four pixel edge slide keeps a prior label clear of a thin obstacle" {
+  let p = { ..sample_point("p", 55, 40), w: 32, h: 16, }
+  let scene = sample_scene([p])
+  let blocked = { ..scene, obstacles: [{ x: 39, y: 18, w: 4, h: 16, }], }
+  let hints = Map([("p", (N, 6))])
+  for strategy in [Greedy, Repair, Dense, Joint] {
+    let (plain, moving) = blocked.track_pair(hints, strategy~)
+    assert_true(plain == blocked.checked_layout(strategy~))
+    assert_true(moving.placed == [p.at(Slide(North, 4))])
+    assert_true(blocked.verify(moving, strategy~).is_empty())
+    let last = blocked.motion_hints(moving)
+    assert_true(scene.track(last, strategy~) == moving)
+    assert_true(scene.relayout(moving.anchors(), strategy~).placed == [p.at(N)])
+    assert_true(blocked.track(Map([]), strategy~) == plain)
+  }
+}
+
+///|
+test "a slide can rescue a disappearing ID without adding an unseen one" {
+  let p = { ..sample_point("p", 20, 22), w: 32, h: 16, }
+  let scene : Scene = {
+    width: 40,
+    height: 28,
+    points: [p],
+    obstacles: [{ x: 0, y: 0, w: 8, h: 16, }],
+  }
+  let fresh = scene.checked_layout()
+  assert_true(fresh.placed.is_empty())
+  assert_true(scene.track(Map([("other", (N, 6))])) == fresh)
+  let (plain, current) = scene.track_pair(Map([("p", (N, 6))]))
+  assert_true(plain == fresh)
+  assert_true(current.placed == [p.at(Slide(North, 4))])
+  assert_true(scene.verify(current).is_empty())
+  let auto : Array[LabelLock] = [{ id: "p", position: None, }]
+  assert_false(scene.verify(current, strategy=Joint, locks=auto).is_empty())
 }

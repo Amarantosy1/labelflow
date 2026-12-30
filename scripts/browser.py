@@ -161,22 +161,22 @@ window.addEventListener('load', () => {
   check(get('plot').getBoundingClientRect().top>=0);
   check(get('play').getBoundingClientRect().bottom<=innerHeight);
   setTimeout(() => {
-    check(get('status').textContent.includes('5/702'));
+    check(get('status').textContent.includes('3/712'));
     check(get('status').textContent.includes('18/702'));
     check(get('pan').value === '0');
-    check(get('currentStats').cells[1].textContent==='5');
+    check(get('currentStats').cells[1].textContent==='3');
     check(get('frames').textContent==='33 帧');
     check(get('progress').hidden && get('progress').value===33);
-    check(get('result').textContent.includes('跳变减少 13 次，闪烁持平'));
+    check(get('result').textContent.includes('跳变减少 15 次，闪烁持平'));
     select('scatter');
     get('trajectory').value='zoom';
     get('trajectory').dispatchEvent(new Event('change'));
     get('play').click();
     setTimeout(()=>{
-      check(get('currentStats').cells[1].textContent==='9');
+      check(get('currentStats').cells[1].textContent==='7');
       check(get('staticStats').cells[1].textContent==='50');
-      check(get('result').textContent.includes('跳变减少 41 次，闪烁增加 2 次'));
-      check(get('result').classList.contains('warn'));
+      check(get('result').textContent.includes('跳变减少 43 次，闪烁减少 1 次'));
+      check(!get('result').classList.contains('warn'));
       check(get('level').textContent==='100%');
       check(get('frames').textContent==='33 帧');
       parent.postMessage('pass','*');

@@ -41,8 +41,22 @@ fn Scene::collect_candidates(
   indexed : Bool,
   dense~ : Bool = false,
   locks~ : Array[LabelLock] = [],
-  shifted~ : Map[String, Anchor] = Map([]),
 ) -> Array[Candidates] raise InvalidScene {
+  self.candidate_sets(right_only, indexed, dense, locks, motion=false).0
+}
+
+///|
+/// Share indexes and the eight standard trials per gap between layouts.
+/// During verification only regenerate the slide actually claimed by each ID.
+fn Scene::candidate_sets(
+  self : Scene,
+  right_only : Bool,
+  indexed : Bool,
+  dense : Bool,
+  locks : Array[LabelLock],
+  motion~ : Bool,
+  audit? : Layout,
+) -> (Array[Candidates], Array[Candidates]) raise InvalidScene {
   self.validate()
   let viewport : Rect = { x: 0, y: 0, w: self.width, h: self.height, }
   let markers = RectIndex::new(self.points.length(), indexed)
@@ -59,34 +73,55 @@ fn Scene::collect_candidates(
     [E, W, N, S, NE, NW, SE, SW]
   }
   // Only explicitly requested slides extend an independent layout.
-  let requested : Map[String, Anchor] = Map([])
+  let requested : Map[String, Anchor?] = Map([])
   for lock in locks {
     if lock.position is Some((a, _)) && a is Slide(_, _) {
-      requested[lock.id] = a
+      requested[lock.id] = Some(a)
+    } else {
+      requested[lock.id] = None
     }
   }
   let gaps = if dense { dense_gaps } else { [6] }
-  self.points.mapi((i, point) => {
+  let shifted : Map[String, Anchor] = Map([])
+  if audit is Some(plan) {
+    for p in plan.placed {
+      if p.anchor is Slide(_, _) && p.anchor.supported() {
+        shifted[p.id] = p.anchor
+      }
+    }
+  }
+  let extended = anchors + slides
+  let expanded = []
+  let base = self.points.mapi((i, point) => {
     let choices = []
     let mut clipped = 0
     let mut blocked = 0
     let mut covered = 0
     let directions = if right_only {
       anchors
-    } else if requested.get(point.id) is Some(a) {
+    } else if requested.get(point.id) is Some(Some(a)) {
       anchors + [a]
+    } else if !motion || requested.contains(point.id) {
+      anchors
+    } else if audit is None {
+      extended
     } else if shifted.get(point.id) is Some(a) {
       anchors + [a]
     } else {
       anchors
     }
+    let sliding = directions.length() > anchors.length() &&
+      !requested.contains(point.id)
     for gap in gaps {
-      for a in directions {
+      for k, a in directions {
+        // Hidden reasons use the independent search space, even when a
+        // temporary fallback was available but occupied by another label.
+        let count = if sliding && k >= anchors.length() { 0 } else { 1 }
         let site = point.offset(a, gap)
         if !viewport.contains(site.rect) {
-          clipped += 1
+          clipped += count
         } else if obstacles.intersects(site.rect) {
-          blocked += 1
+          blocked += count
         } else if markers.intersects(site.rect) ||
           (
             gap > 6 &&
@@ -97,12 +132,21 @@ fn Scene::collect_candidates(
               })
             })
           ) {
-          covered += 1
+          covered += count
         } else {
           choices.push(site)
         }
       }
     }
-    { point, choices, clipped, blocked, covered, }
+    let group : Candidates = { point, choices, clipped, blocked, covered, }
+    if motion {
+      expanded.push(group)
+    }
+    if sliding {
+      { ..group, choices: choices.filter(p => !(p.anchor is Slide(_, _))), }
+    } else {
+      group
+    }
   })
+  (base, expanded)
 }

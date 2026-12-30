@@ -16,7 +16,7 @@ export function diagramScene(src,dx,zoom,dy=0) {
 // Null means in view but unlabelled. A missing key means outside the viewport.
 export function motionStats() {
   let previous=new Map(), older=new Map();
-  const totals={frames:0,common:0,turns:0,jumps:0,pixels:0,flashes:0,toggles:0,visible:0};
+  const totals={frames:0,common:0,turns:0,slides:0,jumps:0,pixels:0,flashes:0,toggles:0,visible:0};
   function add(scene,report) {
     const points=new Map(scene.points.map(p=>[p.id,p]));
     const now=new Map(scene.points.map(p=>[p.id,null]));
@@ -39,7 +39,11 @@ export function motionStats() {
       const d=Math.hypot(a.x-b.x,a.y-b.y);
       totals.pixels+=d;
       if (d>=12) totals.jumps++;
-      if (a.anchor!==b.anchor) totals.turns++;
+      if (a.anchor!==b.anchor) {
+        // N and N+4 share a compass direction. Both still count toward drift and jumps.
+        if (a.anchor.split(/[+-]/)[0]===b.anchor.split(/[+-]/)[0]) totals.slides++;
+        else totals.turns++;
+      }
     }
     older=previous;
     previous=now;

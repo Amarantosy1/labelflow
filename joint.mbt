@@ -45,8 +45,8 @@ fn improve_routes(
     // difference in centers. Cap extreme sizes before squaring or summing.
     let dx = (target.rect.x - site.rect.x).abs().clamp(min=0, max=2000)
     let dy = (target.rect.y - site.rect.y).abs().clamp(min=0, max=2000)
-    let jump = if dx * dx + dy * dy >= 144 { 160 } else { 0 }
-    let turn = if site.anchor != target.anchor { 60 } else { 0 }
+    let jump = if dx * dx + dy * dy >= 144 { 800 } else { 0 }
+    let turn = if site.anchor.edge() != target.anchor.edge() { 60 } else { 0 }
     12 * (dx + dy) + jump + turn + length
   }
   let mut retry = false
@@ -81,7 +81,8 @@ fn improve_routes(
           depth > 0 &&
           targets is Some(hints) &&
           hints[i] is Some(target) &&
-          target != site {
+          result[i] == Some(target) &&
+          target.anchor.edge() != site.anchor.edge() {
           continue
         }
         let score = cost(i, site, line)
@@ -137,7 +138,7 @@ fn improve_routes(
     for pass in 0..<2 {
       let budget = if pass == 0 { 256 } else { 512 }
       for i in order {
-        if !compact && wanted[i] is Some(_) && result[i] is None {
+        if wanted[i] is Some(_) && result[i] is None {
           attempt(i, false, budget)
         }
       }

@@ -21,11 +21,12 @@ fn restore_anchors(
   for i in order {
     guard result[i] is Some(site) &&
       history.get(site.id) is Some(wanted) &&
-      wanted != site.anchor else {
+      wanted.edge() != site.anchor else {
       continue
     }
     for alt in groups[i].choices {
-      if alt.anchor == wanted && occupied.conflicts(alt.rect, skip=i) is Clear {
+      if alt.anchor == wanted.edge() &&
+        occupied.conflicts(alt.rect, skip=i) is Clear {
         occupied.relocate(i, alt.rect)
         result[i] = Some(alt)
         break

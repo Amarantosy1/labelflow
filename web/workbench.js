@@ -299,7 +299,8 @@ function updateStats(scene,next,nextPlan,resetHistory) {
     result.textContent='跳变'+change(jumps)+(steps>1?'，闪烁'+change(flashes):'');
     result.classList.toggle('warn',jumps<0 || flashes<0);
   }
-  $('status').textContent=steps ? '方向变化 · 当前 '+ratio(current)+'，独立布局 '+ratio(plain)
+  $('status').textContent=steps ? '方向变化 · 当前 '+ratio(current)+'，独立布局 '+ratio(plain)+
+    (current.slides?' · 沿边移动 '+current.slides+' 次':'')
     : '';
 }
 function diagramLimits(src) {

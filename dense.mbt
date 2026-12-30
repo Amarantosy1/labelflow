@@ -95,7 +95,7 @@ fn solve_routes(
   strategy : Strategy,
   locks : Array[LabelLock],
   previous~ : Map[String, Anchor]?,
-  tracking~ : Map[String, (Anchor, Int32)]?,
+  tracking~ : (Map[String, (Anchor, Int32)], Array[Candidates])?,
   paired~ : Bool,
 ) -> (Layout, Layout) raise InvalidScene {
   let routes = Routes::new(groups.length())
@@ -122,12 +122,12 @@ fn solve_routes(
   let order = priority_order(groups).filter(i => {
     !pinned.contains(groups[i].point.id)
   })
-  fn fill() {
+  fn fill(sites : Array[Candidates]) {
     for i in order {
       if result[i] is Some(_) {
         continue
       }
-      let g = groups[i]
+      let g = sites[i]
       for s in g.choices {
         if !routes.blocked(g.point, s) {
           routes.put(i, g.point, s)
@@ -137,10 +137,10 @@ fn solve_routes(
       }
     }
   }
-  fill()
+  fill(groups)
   if strategy is Joint {
     improve_routes(groups, order, result, routes, pinned)
-    fill()
+    fill(groups)
   }
   fn finish() -> Layout {
     let plan = to_layout(groups, result)
@@ -153,7 +153,14 @@ fn solve_routes(
   }
   // Capture a detached layout before tracking mutates the route indexes.
   let baseline = if paired { Some(finish()) } else { None }
-  if tracking is Some(history) && !history.is_empty() {
+  if tracking is Some((history, expanded)) && !history.is_empty() {
+    // Limit slides to IDs present in either solution. Never introduce a
+    // new label solely because a transient slide became available.
+    for i, g in groups {
+      if result[i] is None && !history.contains(g.point.id) {
+        expanded[i] = g
+      }
+    }
     let targets = groups.map(g => {
       match history.get(g.point.id) {
         Some((a, gap)) => Some(g.point.offset(a, gap))
@@ -165,7 +172,7 @@ fn solve_routes(
       guard targets[i] is Some(target) &&
         result[i] is Some(site) &&
         target != site &&
-        groups[i].choices.contains(target) else {
+        expanded[i].choices.contains(target) else {
         continue
       }
       if !routes.blocked(groups[i].point, target, skip=i) {
@@ -174,7 +181,7 @@ fn solve_routes(
       }
     }
     improve_routes(
-      groups,
+      expanded,
       order,
       result,
       routes,
@@ -182,14 +189,14 @@ fn solve_routes(
       targets~,
       compact=!strategy.uses_leaders(),
     )
-    fill()
+    fill(expanded)
   }
   if previous is Some(history) {
     for i in order {
       let g = groups[i]
       guard result[i] is Some(site) &&
         history.get(site.id) is Some(wanted) &&
-        wanted != site.anchor else {
+        wanted.edge() != site.anchor else {
         continue
       }
       let gap = g.point.leader(site).gap()
@@ -197,14 +204,14 @@ fn solve_routes(
         if g.point.leader(s).gap() > gap {
           break
         }
-        if s.anchor == wanted && !routes.blocked(g.point, s, skip=i) {
+        if s.anchor == wanted.edge() && !routes.blocked(g.point, s, skip=i) {
           routes.put(i, g.point, s)
           result[i] = Some(s)
           break
         }
       }
     }
-    fill()
+    fill(groups)
   }
   let plan = finish()
   (baseline.unwrap_or(plan), plan)
