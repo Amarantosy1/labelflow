@@ -238,6 +238,7 @@ function draw(scene, dx, base, affected, gains) {
       attributes(rect,{x:x+.5,y:y+.5,
         class:conflict?'over-feature':'label',fill:pinned?'var(--pinned)':selected?'var(--accent)':conflict?'#fff2dd':extra?'#d6f7e8':'white',
         stroke:conflict?'#c26821':pinned?'#283f84':selected?'var(--link)':extra?'#23836a':'#b9c9da','stroke-width':conflict?1.5:.75});
+      rect.classList.toggle('gained',extra && !pinned && !selected && !conflict);
       attributes(text,{x:x+w/2,y:y+h/2,fill:pinned||selected?'white':'#203653'});
       // Never retain an old, now-invalid box. Only new arrivals fade in.
       if (item.start!==null && (!fade || pinned || selected || now-item.start>=180)) item.start=null;
@@ -421,6 +422,7 @@ function render(resetHistory = false) {
 }
 function stop() {
   clearInterval(timer);
+  plot.classList.remove('replaying');
   timer = null;
   $('progress').hidden=true;
   $('play').classList.remove('playing');
@@ -486,6 +488,7 @@ $('evaluate').onclick = () => {
 $('play').onclick = () => {
   if (timer) return stop();
   reset();
+  plot.classList.add('replaying');
   $('progress').value=1;
   $('progress').hidden=false;
   $('play').classList.add('playing');

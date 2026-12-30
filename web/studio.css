@@ -70,6 +70,10 @@ h2 .icon {color:var(--accent)}
 #plot.dragging .map-layer {pointer-events:none}
 #plot .lockable,#plot .pin {cursor:pointer}
 #plot .lockable:hover rect {stroke:var(--accent); stroke-width:1.75}
+/* A changing comparison set should not blink behind continuous text.
+   Retain the legend's space so playback does not move the controls. */
+#plot.replaying rect.gained {fill:white; stroke:#b9c9da}
+#plot.replaying ~ .legend #gainKey {visibility:hidden}
 @keyframes label-in {0%,32%{opacity:0}100%{opacity:1}}
 @media(prefers-reduced-motion:no-preference) {
   #plot .entering {animation:label-in 180ms linear both}

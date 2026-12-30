@@ -14,6 +14,32 @@ chrome = (shutil.which("google-chrome") or shutil.which("chromium") or
 page = Path("_build/LabelFlow.html").read_text(encoding="utf-8")
 probe = """
 <script>
+function checkNarrowZoom() {
+  const get=id=>document.getElementById(id);
+  document.querySelector('[data-scene="japan"]').click();
+  document.querySelector('[data-layout="joint"]').click();
+  const check=(ok,msg)=>{if(!ok) throw Error('zoom: '+msg);};
+  const plot=get('plot');
+  const color=()=>getComputedStyle(plot.querySelector('rect.gained')).fill;
+  const idle=color();
+  const top=get('motion').getBoundingClientRect().top+scrollY;
+  get('play').click();
+  check(color()==='rgb(255, 255, 255)' && getComputedStyle(get('gainKey')).visibility==='hidden','tint suppression');
+  check(Math.abs(get('motion').getBoundingClientRect().top+scrollY-top)<1,'moving controls');
+  get('play').click();
+  check(color()===idle && getComputedStyle(get('gainKey')).visibility==='visible','pause tint');
+  get('play').click();
+  setTimeout(()=>{
+    check(get('frames').textContent==='33 帧' && get('progress').hidden,'completion');
+    const values=id=>Array.from(get(id).cells).slice(1,4).map(c=>c.textContent).join('/');
+    check(values('currentStats')==='95/14/115','tracking '+values('currentStats'));
+    check(values('staticStats')==='298/50/194','reference');
+    check(color()===idle && !plot.querySelector('.over-feature'),'restored tint and protection');
+    check(get('status').textContent.includes('沿边移动'),'slide counter');
+    check(Array.from(plot.querySelectorAll('.lockable title')).some(t=>/[EWNS][+-][0-9]/.test(t.textContent)),'shifted label');
+    parent.postMessage('pass','*');
+  },5100);
+}
 window.addEventListener('error', e => parent.postMessage('error: ' + e.message, '*'));
 window.addEventListener('load', () => {
   const get = id => document.getElementById(id);
@@ -179,7 +205,7 @@ window.addEventListener('load', () => {
       check(!get('result').classList.contains('warn'));
       check(get('level').textContent==='100%');
       check(get('frames').textContent==='33 帧');
-      parent.postMessage('pass','*');
+      checkNarrowZoom();
     },5100);
   }, 5100);
 });
@@ -225,7 +251,7 @@ window.addEventListener('load', () => {
                       html.escape(desktop, quote=True) + '"></iframe>', encoding="utf-8")
     proc = subprocess.run([chrome, "--headless", "--disable-background-networking",
                            "--no-first-run", "--disable-sync", f"--user-data-dir={tmp}/profile",
-                           "--window-size=390,980", "--virtual-time-budget=12000",
+                           "--window-size=390,980", "--virtual-time-budget=18000",
                            "--dump-dom", sample.as_uri()], capture_output=True, timeout=45)
     if (proc.returncode or b'data-audit="passed"' not in proc.stdout or
             b'data-desktop="passed"' not in proc.stdout or b'data-failure="' in proc.stdout):
