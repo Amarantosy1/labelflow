@@ -66,6 +66,29 @@ pub fn Scene::track(
   strategy~ : Strategy = Repair,
   locks~ : Array[LabelLock] = [],
 ) -> Layout raise InvalidScene {
+  self.solve_tracking(previous, strategy, locks, paired=false).1
+}
+
+///|
+/// Return the independent and tracked layouts in that order. Each distinct
+/// solution is checked for coverage and collisions.
+pub fn Scene::track_pair(
+  self : Scene,
+  previous : Map[String, (Anchor, Int32)],
+  strategy~ : Strategy = Repair,
+  locks~ : Array[LabelLock] = [],
+) -> (Layout, Layout) raise InvalidScene {
+  self.solve_tracking(previous, strategy, locks, paired=true)
+}
+
+///|
+fn Scene::solve_tracking(
+  self : Scene,
+  previous : Map[String, (Anchor, Int32)],
+  strategy : Strategy,
+  locks : Array[LabelLock],
+  paired~ : Bool,
+) -> (Layout, Layout) raise InvalidScene {
   if !strategy.uses_leaders() && !locks.is_empty() {
     raise InvalidScene("locks require dense or joint placement")
   }
@@ -75,17 +98,42 @@ pub fn Scene::track(
     }
   }
   if strategy is Right {
-    return self.checked_layout(strategy~)
+    let plan = self.checked_layout(strategy~)
+    let fresh : Layout = if paired {
+      { placed: plan.placed.copy(), hidden: plan.hidden.copy(), }
+    } else {
+      plan
+    }
+    return (fresh, plan)
   }
   let groups = self.collect_candidates(
     false,
     true,
     dense=strategy.uses_leaders(),
   )
-  let plan = solve_dense(groups, locks~, tracking=previous, strategy~)
-  let errors = self.verify(plan, strategy~, locks~)
-  if !errors.is_empty() {
-    raise InvalidScene(errors.join("; "))
+  let (fresh, plan) = solve_routes(
+    groups,
+    strategy,
+    locks,
+    previous=None,
+    tracking=Some(previous),
+    paired~,
+  )
+  // Rebuild candidates independently of the solver's reordered choices.
+  let audit = self.collect_candidates(
+    false,
+    true,
+    dense=strategy.uses_leaders(),
+  )
+  fn check(layout : Layout) -> Unit raise InvalidScene {
+    let errors = verify_candidates(audit, layout, strategy, locks)
+    if !errors.is_empty() {
+      raise InvalidScene(errors.join("; "))
+    }
   }
-  plan
+  check(plan)
+  if paired {
+    check(fresh)
+  }
+  (fresh, plan)
 }

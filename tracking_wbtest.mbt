@@ -96,7 +96,12 @@ test "continuous paths keep all independent IDs, including grid and lock cases" 
       if frame == 0 {
         assert_true(plan == fresh)
       }
-      assert_true(scene.track(hints, strategy~, locks~) == plan)
+      let (reference, tracked) = scene.track_pair(hints, strategy~, locks~)
+      assert_true(reference == fresh)
+      assert_true(tracked == plan)
+      reference.placed.clear()
+      reference.hidden.clear()
+      assert_true(tracked == plan)
       hints = scene.motion_hints(plan)
     }
   }

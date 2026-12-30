@@ -129,6 +129,7 @@ pub fn Scene::motion_hints(Self, Layout) -> Map[String, (Anchor, Int32)] raise I
 pub fn Scene::parse(StringView) -> Self raise InvalidScene
 pub fn Scene::relayout(Self, Map[String, Anchor], strategy? : Strategy) -> Layout raise InvalidScene
 pub fn Scene::track(Self, Map[String, (Anchor, Int32)], strategy? : Strategy, locks? : Array[LabelLock]) -> Layout raise InvalidScene
+pub fn Scene::track_pair(Self, Map[String, (Anchor, Int32)], strategy? : Strategy, locks? : Array[LabelLock]) -> (Layout, Layout) raise InvalidScene
 pub fn Scene::validate(Self) -> Unit raise InvalidScene
 pub fn Scene::verify(Self, Layout, strategy? : Strategy, locks? : Array[LabelLock]) -> Array[String] raise InvalidScene
 

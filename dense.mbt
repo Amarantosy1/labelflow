@@ -83,9 +83,21 @@ fn solve_dense(
   groups : Array[Candidates],
   previous? : Map[String, Anchor],
   locks~ : Array[LabelLock] = [],
-  tracking? : Map[String, (Anchor, Int32)],
   strategy~ : Strategy = Dense,
 ) -> Layout raise InvalidScene {
+  solve_routes(groups, strategy, locks, previous~, tracking=None, paired=false).1
+}
+
+///|
+/// Only materialize the independent layout when both results are requested.
+fn solve_routes(
+  groups : Array[Candidates],
+  strategy : Strategy,
+  locks : Array[LabelLock],
+  previous~ : Map[String, Anchor]?,
+  tracking~ : Map[String, (Anchor, Int32)]?,
+  paired~ : Bool,
+) -> (Layout, Layout) raise InvalidScene {
   let routes = Routes::new(groups.length())
   let pinned = reserve(groups, locks, routes)
   let compact = groups.map(g => {
@@ -130,6 +142,17 @@ fn solve_dense(
     improve_routes(groups, order, result, routes, pinned)
     fill()
   }
+  fn finish() -> Layout {
+    let plan = to_layout(groups, result)
+    for i, h in plan.hidden {
+      if pinned.contains(h.id) {
+        plan.hidden[i] = { ..h, reason: Locked, }
+      }
+    }
+    plan
+  }
+  // Capture a detached layout before tracking mutates the route indexes.
+  let baseline = if paired { Some(finish()) } else { None }
   if tracking is Some(history) && !history.is_empty() {
     let targets = groups.map(g => {
       match history.get(g.point.id) {
@@ -183,11 +206,6 @@ fn solve_dense(
     }
     fill()
   }
-  let plan = to_layout(groups, result)
-  for i, h in plan.hidden {
-    if pinned.contains(h.id) {
-      plan.hidden[i] = { ..h, reason: Locked, }
-    }
-  }
-  plan
+  let plan = finish()
+  (baseline.unwrap_or(plan), plan)
 }

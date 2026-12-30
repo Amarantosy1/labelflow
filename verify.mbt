@@ -13,6 +13,17 @@ pub fn Scene::verify(
     true,
     dense=strategy.uses_leaders(),
   )
+  verify_candidates(groups, plan, strategy, locks)
+}
+
+///|
+/// Audit indexes and seen IDs are always independent for each result.
+fn verify_candidates(
+  groups : Array[Candidates],
+  plan : Layout,
+  strategy : Strategy,
+  locks : Array[LabelLock],
+) -> Array[String] raise InvalidScene {
   let pins : Map[String, Placement?] = if locks.is_empty() {
     Map([])
   } else if strategy.uses_leaders() {
@@ -98,7 +109,8 @@ pub fn Scene::verify(
       }
     }
   }
-  for p in self.points {
+  for group in groups {
+    let p = group.point
     if !seen.contains(p.id) {
       errors.push("missing id: \{p.id}")
     }
