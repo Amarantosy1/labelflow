@@ -21,6 +21,7 @@ window.addEventListener('load', () => {
   const check = value => { step++; if (!value) throw Error('Unexpected result at check '+step); };
   const select = name => document.querySelector('[data-scene="' + name + '"]').click();
   check(document.documentElement.scrollWidth <= innerWidth);
+  check(get('lockbar').hidden && get('baseline').hidden && !get('status').textContent);
   checkPan();
   check(get('jump').options.length === 70);
   check(get('plot').querySelectorAll('path').length > 2);
@@ -67,6 +68,7 @@ window.addEventListener('load', () => {
   get('jump').dispatchEvent(new Event('change'));
   check(get('level').textContent === '400%');
   check(get('plot').textContent.includes('东京'));
+  check(!get('lockbar').hidden && !get('lockFocus').hidden);
   get('lockFocus').click();
   check(get('locked').textContent.includes('东京'));
   check(get('lockbar').scrollWidth <= get('lockbar').clientWidth);
@@ -98,6 +100,7 @@ window.addEventListener('load', () => {
   check(get('jump').options.length === 21 && get('plot').textContent.includes('中央车站'));
   check(document.documentElement.scrollWidth <= innerWidth);
   check(get('custom').getBoundingClientRect().right <= innerWidth);
+  check(get('lockbar').hidden && get('baseline').hidden && !get('status').textContent);
   checkPan();
   compare("dense");
   get('list').querySelector('.reserve').click();
@@ -235,7 +238,7 @@ window.addEventListener('load', () => {
         output = Path(tmp) / "japan.png"
         subprocess.run([chrome, "--headless", "--disable-background-networking",
                         "--no-first-run", "--disable-sync", f"--user-data-dir={tmp}/profile",
-                        "--window-size=1340,1190", "--force-device-scale-factor=1",
+                        "--window-size=1340,1090", "--force-device-scale-factor=1",
                         "--hide-scrollbars", "--virtual-time-budget=1500",
                         f"--screenshot={output}", Path("_build/LabelFlow.html").resolve().as_uri()],
                        check=True, timeout=45, capture_output=True)

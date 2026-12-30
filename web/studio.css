@@ -11,7 +11,7 @@
 [hidden] {display:none!important}
 body {margin:0; background:var(--canvas); color:var(--ink); font:14px/1.5 "Geist Variable","PingFang SC","Microsoft YaHei",system-ui,sans-serif; font-variant-numeric:tabular-nums}
 h1,h2,p,ul {margin:0}
-small,.hint,footer,#loc,#size,details {color:var(--muted); font-size:13px; font-weight:400}
+small,.hint,footer,#loc,details {color:var(--muted); font-size:13px; font-weight:400}
 a {color:var(--link); text-underline-offset:3px}
 button,input,select,textarea {color:inherit; font:inherit; min-width:0; margin:0}
 button,select {background:var(--surface); border:1px solid #d7dee9; border-radius:8px; min-height:36px; padding:0 12px; font-weight:500}
@@ -31,7 +31,6 @@ button.plain {border:0; width:36px; padding:0; color:var(--muted)}
 header {background:white; border-bottom:1px solid var(--line)}
 header .shell {min-height:68px; gap:16px}
 h1 {font-size:23px; font-weight:720; letter-spacing:-.9px; line-height:1.25}
-h1 small {letter-spacing:0; padding-left:12px; margin-left:4px; border-left:1px solid #ccd4df; font-size:14px}
 nav {align-self:stretch; gap:4px}
 nav button {height:100%; position:relative; border:0; border-radius:0; color:var(--muted); padding-inline:14px; gap:8px}
 nav button:hover:enabled {background:var(--canvas)}
@@ -60,7 +59,6 @@ h2 .icon {color:var(--accent)}
 .zoom button {padding:0; width:35px; border:0; min-height:34px}
 #level {font:600 13px var(--mono); text-align:center; width:52px}
 #loc {margin-left:auto; text-align:right}
-#size {font:12px var(--mono); border-left:1px solid var(--line); padding-left:12px; margin-left:4px}
 #evaluate {border-color:transparent; color:var(--link); background:var(--tint); margin-left:4px}
 #evaluate:hover {border-color:#a6bdec}
 #panel[aria-expanded=false] {background:var(--tint); color:var(--link)}
@@ -126,7 +124,7 @@ i.rail {border-top:2px dashed var(--rail)}
 #remember:checked:enabled::before {margin-left:auto}
 #impact {font-size:13px; font-weight:600; color:var(--green); background:#e6f7f0; border-radius:5px; padding:2px 7px}
 #impact.warn {color:#954307; background:#fff1dc}
-#switch {display:flex; margin:12px 0 8px; padding:3px; border-radius:9px; background:#f0f3f8; gap:2px}
+#switch {display:flex; margin:12px 0 0; padding:3px; border-radius:9px; background:#f0f3f8; gap:2px}
 #switch button {flex:1; padding:0 5px; font-size:13px; color:var(--muted); min-height:32px; border:none; border-radius:6px; background:transparent}
 #switch button:first-child {flex:.65}
 #switch button[aria-pressed=true] {color:var(--link); background:white; box-shadow:0 1px 4px #17264820; font-weight:650}
@@ -157,10 +155,8 @@ thead {border-bottom:1px solid var(--line)}
 #currentStats,#currentStats th {background:var(--tint); color:var(--link)}
 details {margin-top:6px}
 summary {color:var(--link); width:fit-content}
-#help {border-top:1px solid var(--line); margin-top:14px; padding-top:12px}
-footer {padding-bottom:20px}
+footer {padding-bottom:20px; justify-content:flex-end}
 footer a {text-decoration:none}
-footer span::before {content:""; display:inline-block; width:7px; height:7px; background:#19a57e; border-radius:50%; margin-right:8px}
 dialog {padding:22px; color:inherit; width:min(94%,520px); box-shadow:0 20px 80px #0e22442b}
 dialog::backdrop {background:#0c1c3c66}
 dialog h2 {font-size:19px}
@@ -174,7 +170,6 @@ dialog .row:last-child {margin-top:18px; justify-content:flex-end}
 
 @media(max-width:1150px) {
   :root {--pad:16px; --gap:12px}
-  h1 small,#size {display:none}
   nav button {padding:0 9px}
 }
 @media(max-width:1000px) {
@@ -215,11 +210,11 @@ dialog .row:last-child {margin-top:18px; justify-content:flex-end}
   .picker .icon {display:none}
   #home,.zoom button {width:38px}
   #level {width:44px}
-  #switch {margin:8px 0}
+  #switch {margin:8px 0 0}
   #motion .actions {width:100%}
   #motion .actions>* {flex:1}
   th,td {font-size:12px; padding:6px 3px}
-  #status,#help,footer {font-size:12px}
+  #status,footer {font-size:12px}
   #lockbar {padding:6px 9px; gap:5px; font-size:12px}
   #lockbar button {font-size:12px; padding:0 5px; min-height:34px}
   #lockbar:has(#locked:not(:empty)) {flex-wrap:wrap}

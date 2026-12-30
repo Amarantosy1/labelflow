@@ -7,7 +7,6 @@ const japan = prepareMap(region,project_geo);
 let earth = japan, cities, imported;
 const mobile = matchMedia('(max-width:767px)');
 let view, mapLayer, zoom = 1, focus = '';
-const help = $('help').textContent;
 const isMap = () => key === 'japan' || key === 'custom';
 const locksByMap = {japan:new Map(),custom:new Map()};
 const mapLocks = () => locksByMap[key];
@@ -105,7 +104,7 @@ function geography(v,base) {
   const c = cities.get(focus);
   const degree = (n,pos,neg) => Math.abs(n).toFixed(3)+'°'+(n<0?neg:pos);
   $('loc').textContent = c ? degree(c.coordinates[1],'N','S')+'  '+degree(c.coordinates[0],'E','W')
-    : earth.cities.length+(key === 'custom' ? ' 个点位' : ' 个城市点');
+    : '';
 }
 function attributes(node,attrs) {
   for (const [name,value] of Object.entries(attrs)) node.setAttribute(name,value);
@@ -139,13 +138,12 @@ $('clearLocks').onclick=()=>{
 function showLocks(placed,hidden) {
   const locks=mapLocks();
   const enabled=canLock();
-  $('lockbar').hidden=!isMap() || (!enabled && !locks.size);
+  $('lockbar').hidden=!isMap() || (!locks.size && !(enabled && focus));
   $('locked').replaceChildren();
   $('lockFocus').hidden=!enabled || !focus;
   $('clearLocks').hidden=!enabled || !locks?.size;
   if ($('lockbar').hidden) return;
-  $('lockHint').textContent=!enabled ? '锁定暂停 · 密集布局或联合换位可恢复' :
-    locks.size ? '已锁定 '+locks.size : focus ? '点标签可锁定' : '点击标签锁定位置，再点一次解锁';
+  $('lockHint').textContent=!enabled ? '锁定暂停' : locks.size ? '已锁定 '+locks.size : '';
   if (!enabled) return;
   $('lockFocus').textContent=locks.has(focus)?'解锁当前':'锁定当前';
   for (const [id,lock] of locks) {
@@ -298,11 +296,11 @@ function updateStats(scene,next,nextPlan,resetHistory) {
   if (!result.hidden) {
     const change=d=>d===0?'持平':(d>0?'减少 ':'增加 ')+Math.abs(d)+' 次';
     const jumps=plain.jumps-current.jumps, flashes=plain.flashes-current.flashes;
-    result.textContent='与独立布局相比，跳变'+change(jumps)+(steps>1?'，闪烁'+change(flashes):'')+'。';
+    result.textContent='跳变'+change(jumps)+(steps>1?'，闪烁'+change(flashes):'');
     result.classList.toggle('warn',jumps<0 || flashes<0);
   }
   $('status').textContent=steps ? '方向变化 · 当前 '+ratio(current)+'，独立布局 '+ratio(plain)
-    : '拖动、缩放或回放，比较同一轨迹上的标签变化。';
+    : '';
 }
 function diagramLimits(src) {
   return [Math.round((zoom-1)*src.width/2)+80,Math.round((zoom-1)*src.height/2)+60];
@@ -324,11 +322,11 @@ function compareRoutes(input) {
   const enabled=routed(mode.value);
   $('comparison').hidden=$('density').hidden=!enabled;
   const gains=new Set();
+  $('baseline').hidden=enabled || mode.value==='right';
   if (!enabled) {
-    $('baseline').textContent='同一视口固定右侧可显示 '+run(input,'right').visible+' 个';
+    if (mode.value!=='right') $('baseline').textContent='固定右侧 '+run(input,'right').visible+' 个';
     return gains;
   }
-  $('baseline').textContent='点击切换 · 可见数 / 平均引线长度';
   for (const button of $('comparison').children) {
     const strategy=button.dataset.layout;
     const active=mode.value===strategy;
@@ -344,7 +342,7 @@ function compareRoutes(input) {
   }
   const count=plan.placed.filter(s=>s.gap>6).length;
   $('density').classList.toggle('gains',gains.size>0);
-  $('density').textContent=(gains.size?'比密集布局新增 '+gains.size+' 个 · ':'')+'外移 '+count+' 个';
+  $('density').textContent=(gains.size?'新增 '+gains.size+' 个 · ':'')+'外移 '+count+' 个';
   return gains;
 }
 function render(resetHistory = false) {
@@ -358,7 +356,7 @@ function render(resetHistory = false) {
     pan.value = view.tx - view.width/2;
   } else {
     setDiagramOffset(Number(pan.value),diagramY,scenes[key]);
-    $('loc').textContent=scenes[key].points.length+' 个点位';
+    $('loc').textContent='';
   }
   const dx = Number(pan.value), src = scenes[key];
   const scene = isMap() ? mapScene(earth,view) : diagramScene(src,dx,zoom,diagramY);
@@ -381,13 +379,9 @@ function render(resetHistory = false) {
     const before = off ? affected.size : affectedLabels(baseline,boxes).size;
     $('impact').textContent = '压盖 '+(off?'':before+' → ')+affected.size;
     $('impact').classList.toggle('warn',affected.size>0);
-    $('impactNote').textContent = off
-      ? '橙框标出进入机场、水系或铁路保护区的标签。'
-      : '保护机场、河湖'+(protection==='all'?'和铁路':'')+'。同视口关闭避让时，独立布局可见 '+baseline.visible+' 个。';
   }
   draw(scene,dx,base,affected,compareRoutes(input));
   showOffset(dx);
-  $('size').textContent = scene.width + ' × ' + scene.height + ' px';
   $('visible').textContent = plan.visible;
   $('total').textContent = '/ ' + plan.total;
   const percent=100*plan.visible/Math.max(plan.total,1);
@@ -443,11 +437,6 @@ function reset() {
   $('credit').hidden = $('features').hidden = !isMap();
   $('zone').hidden = isMap() || !scenes[key].obstacles.length;
   plot.classList.toggle('map',isMap());
-  $('help').textContent = key === 'custom'
-    ? '离线区域底图经概化，街区尺度可能缺少细节。切换场景保留点位，刷新页面清除。'
-    : key === 'japan'
-    ? '拖动地图或使用方向键平移。选择城市可定位到 4 倍视图，点击初始视图返回。仅标注数据集收录的日本城市。'
-    : help;
   pan.value = 0;
   render(true);
 }
