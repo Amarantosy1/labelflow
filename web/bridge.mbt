@@ -146,22 +146,53 @@ pub fn track(
   previous : String,
   locks : String,
 ) -> String {
+  motion_report(input, mode, previous, locks, paired=false)
+}
+
+///|
+/// The demo compares both layouts on each committed motion frame.
+#export_name("track_pair")
+pub fn track_pair(
+  input : String,
+  mode : String,
+  previous : String,
+  locks : String,
+) -> String {
+  motion_report(input, mode, previous, locks, paired=true)
+}
+
+///|
+fn motion_report(
+  input : String,
+  mode : String,
+  previous : String,
+  locks : String,
+  paired~ : Bool,
+) -> String {
   try {
     let scene = @flow.Scene::parse(input[:])
     guard strategy_for(mode) is Some(strategy) else {
       return "{\"error\":\"unknown strategy\"}"
     }
     let pins = @flow.parse_locks(locks[:])
-    let plan = scene.track(
-      @flow.parse_motion(previous[:]),
-      strategy~,
-      locks=pins,
-    )
-    (if strategy.uses_leaders() {
-      scene.leader_report(plan, locks=pins)
+    let history = @flow.parse_motion(previous[:])
+    fn report(plan : @flow.Layout) -> Json raise @flow.InvalidScene {
+      if strategy.uses_leaders() {
+        scene.leader_report(plan, locks=pins)
+      } else {
+        plan.report()
+      }
+    }
+    if paired {
+      let (plain, current) = scene.track_pair(history, strategy~, locks=pins)
+      let pair : Json = {
+        "independent": report(plain),
+        "current": report(current),
+      }
+      pair.stringify()
     } else {
-      plan.report()
-    }).stringify()
+      report(scene.track(history, strategy~, locks=pins)).stringify()
+    }
   } catch {
     @flow.InvalidScene(message) => {
       let err : @json.Json = { "error": message }

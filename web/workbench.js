@@ -269,7 +269,7 @@ function run(input, strategy, previous) {
   const history=previous ? JSON.stringify(previous) : '';
   const locks=routed(strategy) && isMap() ? [...mapLocks().values()] : [];
   const solveLocked = strategy==='joint' ? place_joint_locked : place_locked;
-  const result = JSON.parse(previous ? track(input,strategy,history,JSON.stringify(locks)) : locks.length ? solveLocked(input,JSON.stringify(locks),history)
+  const result = JSON.parse(previous ? track_pair(input,strategy,history,JSON.stringify(locks)) : locks.length ? solveLocked(input,JSON.stringify(locks),history)
     : place(input,strategy,history));
   if (result.error) throw Error(result.error);
   return result;
@@ -368,8 +368,10 @@ function render(resetHistory = false) {
     focus = '';
     $('jump').value = '';
   }
-  const next = run(input,mode.value);
-  const nextPlan = !resetHistory && remember.checked && !remember.disabled ? run(input,mode.value,plan) : next;
+  const previous = !resetHistory && remember.checked && !remember.disabled ? plan : null;
+  const result = run(input,mode.value,previous);
+  const next = previous ? result.independent : result;
+  const nextPlan = previous ? result.current : result;
   updateStats(scene,next,nextPlan,resetHistory);
   plan = nextPlan;
   const affected = base ? affectedLabels(plan,boxes) : null;

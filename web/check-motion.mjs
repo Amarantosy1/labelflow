@@ -10,7 +10,7 @@ import {baseLayers,prepareAtlas,protectedBoxes,affectedLabels} from './atlas.mjs
 
 const read=path=>readFileSync(path,'utf8');
 const engine=readFileSync('_build/js/release/build/web/web.js');
-const {place,track,project_geo,protect_features,import_geojson}=await import('data:text/javascript;base64,'+engine.toString('base64'));
+const {place,track,track_pair,place_joint_locked,project_geo,protect_features,import_geojson}=await import('data:text/javascript;base64,'+engine.toString('base64'));
 const atlas=prepareAtlas(JSON.parse(read('examples/geo/atlas.json')));
 const japan=prepareMap(JSON.parse(read('examples/geo/japan.json')),project_geo);
 const stations=prepareImported(JSON.parse(import_geojson(read('examples/stations.geojson'),'name')));
@@ -39,6 +39,8 @@ function audit(scene,plan,plain) {
   const ids=new Set(plan.placed.map(s=>s.id));
   assert.ok(plain.placed.every(s=>ids.has(s.id)));
 }
+const samples=[];
+const benchmark=process.argv.includes('--bench');
 const totals=[0,0,0].map(()=>({jumps:0,flashes:0,toggles:0,turns:0,pixels:0,common:0,visible:0}));
 console.log('scene trajectory solver | common turns jumps drift_px toggles flashes visible_frames');
 for (const [name,map,w,h] of [['japan',japan,760,480],['mobile',japan,400,390],
@@ -54,6 +56,10 @@ for (const [name,map,w,h] of [['japan',japan,760,480],['mobile',japan,400,390],
       const plain=JSON.parse(place(input,mode,''));
       const remembered=JSON.parse(place(input,mode,prior));
       const stable=i===0 ? plain : JSON.parse(track(input,mode,last,'[]'));
+      if (i) {
+        assert.deepEqual(JSON.parse(track_pair(input,mode,last,'[]')),{independent:plain,current:stable});
+        if (benchmark && map) samples.push([input,mode,last]);
+      }
       last=JSON.stringify(stable);
       prior=JSON.stringify(remembered);
       for (const [j,report] of [plain,remembered,stable].entries()) {
@@ -97,9 +103,37 @@ try {
     writeFileSync(prior,before);
     flags.push('--track',prior);
     const native=JSON.parse(execFileSync(cli,flags,{input}));
-    assert.deepEqual(JSON.parse(track(input,mode,before,JSON.stringify(locks))),native);
+    const pins=JSON.stringify(locks);
+    assert.deepEqual(JSON.parse(track(input,mode,before,pins)),native);
+    const independent=JSON.parse(locks.length ? place_joint_locked(input,pins,'') : place(input,mode,''));
+    assert.deepEqual(JSON.parse(track_pair(input,mode,before,pins)),{independent,current:native});
+    assert.ok(JSON.parse(track_pair(input,mode,'{}',pins)).error);
     assert.ok(execFileSync(cli,[...flags,'--svg'],{input}).includes('LabelFlow · '+native.visible+' of '));
   }
 } finally {
   rmSync(dir,{recursive:true,force:true});
+}
+
+// Compare the two bridge paths on identical serialized inputs. No timing gate in CI.
+if (benchmark) {
+  function measure(paired) {
+    const start=performance.now();
+    for (const [input,mode,last] of samples) {
+      if (paired) JSON.parse(track_pair(input,mode,last,'[]'));
+      else {
+        JSON.parse(place(input,mode,''));
+        JSON.parse(track(input,mode,last,'[]'));
+      }
+    }
+    return performance.now()-start;
+  }
+  const runs=[[],[]];
+  measure(false);
+  measure(true);
+  for (let round=0;round<5;round++) {
+    for (const route of round%2 ? [1,0] : [0,1]) runs[route].push(measure(route===1));
+  }
+  const [separate,paired]=runs.map(times=>times.sort((a,b)=>a-b)[2]);
+  console.log(process.version,process.platform,process.arch,samples.length,'map frames, median of 5 (ms)',
+    {separate,paired,savedPercent:100*(1-paired/separate)});
 }
