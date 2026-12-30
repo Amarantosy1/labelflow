@@ -128,9 +128,13 @@ fn improve_routes(
     for i in order {
       if wanted[i] is Some(_) && result[i] != wanted[i] {
         let g = groups[i]
-        g.choices.sort_by((a, b) => {
-          cost(i, a, g.point.leader(a)).compare(cost(i, b, g.point.leader(b)))
-        })
+        // A dense group can have 196 choices. Compute the connector and
+        // motion penalty once per choice rather than once per comparison.
+        let ranked = g.choices.map(s => (cost(i, s, g.point.leader(s)), s))
+        ranked.sort_by((a, b) => a.0.compare(b.0))
+        for k, entry in ranked {
+          g.choices[k] = entry.1
+        }
       }
     }
     // A neighbouring refinement may have freed space for an earlier label.
