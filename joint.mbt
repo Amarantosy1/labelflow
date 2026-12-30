@@ -49,12 +49,13 @@ fn improve_routes(
     let turn = if site.anchor != target.anchor { 60 } else { 0 }
     12 * (dx + dy) + jump + turn + length
   }
-  fn attempt(root : Int32, refine : Bool) {
+  let mut retry = false
+  fn attempt(root : Int32, refine : Bool, budget : Int32) {
     let pending = [root]
     let trial : Array[Proposal] = []
     let mut best : Array[Proposal] = []
     let mut best_delta = if refine { 0 } else { 1000000 }
-    let mut remaining = 256
+    let mut remaining = budget
     fn search(depth : Int32, delta : Int32) -> Unit {
       if depth == pending.length() {
         if delta < best_delta ||
@@ -113,6 +114,9 @@ fn improve_routes(
       }
     }
     search(0, 0)
+    if remaining == 0 || !best.is_empty() {
+      retry = true
+    }
     for proposal in best {
       routes.put(proposal.slot, groups[proposal.slot].point, proposal.site)
       result[proposal.slot] = Some(proposal.site)
@@ -128,26 +132,36 @@ fn improve_routes(
         })
       }
     }
-    for i in order {
-      if !compact && wanted[i] is Some(_) && result[i] is None {
-        attempt(i, false)
+    // A neighbouring refinement may have freed space for an earlier label.
+    // Only retry unresolved targets, once. Never move pinned IDs.
+    for pass in 0..<2 {
+      let budget = if pass == 0 { 256 } else { 512 }
+      for i in order {
+        if !compact && wanted[i] is Some(_) && result[i] is None {
+          attempt(i, false, budget)
+        }
       }
-    }
-    for i in order {
-      if wanted[i] is Some(_) && result[i] is Some(_) && wanted[i] != result[i] {
-        attempt(i, true)
+      for i in order {
+        if wanted[i] is Some(_) &&
+          result[i] is Some(_) &&
+          wanted[i] != result[i] {
+          attempt(i, true, budget)
+        }
+      }
+      if !retry {
+        break
       }
     }
     return
   }
   for i in order {
     if result[i] is None && !groups[i].choices.is_empty() {
-      attempt(i, false)
+      attempt(i, false, 256)
     }
   }
   for i in order {
     if routes.paths[i] is Some(line) && line.gap() > 6 {
-      attempt(i, true)
+      attempt(i, true, 256)
     }
   }
 }

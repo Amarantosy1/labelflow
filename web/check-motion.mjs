@@ -73,6 +73,9 @@ for (const [name,map,w,h] of [['japan',japan,760,480],['mobile',japan,400,390],
 }
 assert.ok(totals[2].jumps<totals[1].jumps*0.75);
 assert.ok(totals[2].flashes<totals[1].flashes);
+// Guard the measured improvement over the original single tracking pass.
+assert.ok(totals[2].flashes<61 && totals[2].jumps<385 && totals[2].toggles<288);
+assert.ok(totals[2].visible>=9140);
 console.table(totals);
 
 // Replay a tracked report through both interfaces, including hard locks.

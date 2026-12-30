@@ -101,3 +101,33 @@ test "continuous paths keep all independent IDs, including grid and lock cases" 
     }
   }
 }
+
+///|
+test "a later refinement opens an earlier three-label recovery" {
+  // A -> B -> C -> D initially exceeds the three-slot search limit.
+  // Moving D to its preferred side allows a second pass to recover A.
+  let a = sample_point("a", 10, 40)
+  let b = sample_point("b", 50, 40)
+  let c = sample_point("c", 90, 40)
+  let d = sample_point("d", 130, 40)
+  let groups = [
+    limited_sites(a, [a.at(E)]),
+    limited_sites(b, [b.at(W), b.at(E)]),
+    limited_sites(c, [c.at(W), c.at(E)]),
+    limited_sites(d, [d.at(W), d.at(E)]),
+  ]
+  let result = [None, Some(b.at(W)), Some(c.at(W)), Some(d.at(W))]
+  let routes = Routes::new(4)
+  for i in 1..<4 {
+    routes.put(i, groups[i].point, result[i].unwrap())
+  }
+  improve_routes(groups, [0, 1, 2, 3], result, routes, Map([]), targets=[
+    Some(a.at(E)),
+    None,
+    None,
+    Some(d.at(E)),
+  ])
+  assert_true(
+    result == [Some(a.at(E)), Some(b.at(E)), Some(c.at(E)), Some(d.at(E))],
+  )
+}
