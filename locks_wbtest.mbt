@@ -86,3 +86,38 @@ test "an earlier long lock reserves its leader as well as its text box" {
   assert_true(plan.placed == [a.offset(E, 64)])
   assert_true(plan.hidden == [{ id: "b", reason: Locked, }])
 }
+
+///|
+test "an exact edge slide lock survives export, tracking and obstruction" {
+  let p = { ..sample_point("p", 55, 40), w: 32, h: 16, }
+  let scene = sample_scene([p])
+  let a : Anchor = Slide(North, 8)
+  let locks = parse_locks(
+    (
+      #|[{"id":"p","anchor":"N+8","gap":12}]
+    ),
+  )
+  let plan = scene.locked_layout(locks, strategy=Joint)
+  assert_true(plan.placed == [p.offset(a, 12)])
+  let json = scene.leader_report(plan, locks~).stringify()
+  assert_true(parse_locks(json[:]) == locks)
+  assert_true(parse_motion(json[:]) == scene.motion_hints(plan))
+  assert_true(
+    scene.track_pair(Map([("p", (S, 6))]), strategy=Joint, locks~) ==
+    (plan, plan),
+  )
+  let blocked = { ..scene, obstacles: [plan.placed[0].rect], }
+  assert_true(blocked.locked_layout(locks).hidden[0].reason is Locked)
+  assert_false(blocked.verify(plan, strategy=Joint).is_empty())
+  assert_false(scene.verify(plan, strategy=Right).is_empty())
+  let bad : Anchor = Slide(North, 7)
+  assert_true(
+    (Some(scene.track(Map([("p", (bad, 6))]))) catch { _ => None }) is None,
+  )
+  assert_true(
+    (Some(scene.locked_layout([{ id: "p", position: Some((bad, 6)), }])) catch {
+      _ => None
+    })
+    is None,
+  )
+}

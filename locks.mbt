@@ -15,8 +15,9 @@ fn check_lock(
   guard valid_name(lock.id) && !seen.contains(lock.id) else {
     raise InvalidScene("invalid or duplicate lock id: \{lock.id}")
   }
-  if lock.position is Some((_, gap)) && !dense_gaps.contains(gap) {
-    raise InvalidScene("unsupported lock gap: \{gap}")
+  if lock.position is Some((a, gap)) &&
+    (!a.supported() || !dense_gaps.contains(gap)) {
+    raise InvalidScene("unsupported lock position: \{a.name()}/\{gap}")
   }
   seen[lock.id] = true
 }
@@ -105,7 +106,12 @@ pub fn Scene::locked_layout(
   guard strategy.uses_leaders() else {
     raise InvalidScene("locks require dense or joint placement")
   }
-  let plan = solve_dense(self.dense_candidates(), locks~, previous?, strategy~)
+  let plan = solve_dense(
+    self.collect_candidates(false, true, dense=true, locks~),
+    locks~,
+    previous?,
+    strategy~,
+  )
   let errors = self.verify(plan, strategy~, locks~)
   if !errors.is_empty() {
     raise InvalidScene(errors.join("; "))

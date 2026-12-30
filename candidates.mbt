@@ -40,6 +40,8 @@ fn Scene::collect_candidates(
   right_only : Bool,
   indexed : Bool,
   dense~ : Bool = false,
+  locks~ : Array[LabelLock] = [],
+  shifted~ : Map[String, Anchor] = Map([]),
 ) -> Array[Candidates] raise InvalidScene {
   self.validate()
   let viewport : Rect = { x: 0, y: 0, w: self.width, h: self.height, }
@@ -56,14 +58,30 @@ fn Scene::collect_candidates(
   } else {
     [E, W, N, S, NE, NW, SE, SW]
   }
+  // Only explicitly requested slides extend an independent layout.
+  let requested : Map[String, Anchor] = Map([])
+  for lock in locks {
+    if lock.position is Some((a, _)) && a is Slide(_, _) {
+      requested[lock.id] = a
+    }
+  }
   let gaps = if dense { dense_gaps } else { [6] }
   self.points.mapi((i, point) => {
     let choices = []
     let mut clipped = 0
     let mut blocked = 0
     let mut covered = 0
+    let directions = if right_only {
+      anchors
+    } else if requested.get(point.id) is Some(a) {
+      anchors + [a]
+    } else if shifted.get(point.id) is Some(a) {
+      anchors + [a]
+    } else {
+      anchors
+    }
     for gap in gaps {
-      for a in anchors {
+      for a in directions {
         let site = point.offset(a, gap)
         if !viewport.contains(site.rect) {
           clipped += 1

@@ -8,10 +8,18 @@ pub fn Scene::verify(
   strategy~ : Strategy = Repair,
   locks~ : Array[LabelLock] = [],
 ) -> Array[String] raise InvalidScene {
+  let shifted : Map[String, Anchor] = Map([])
+  for p in plan.placed {
+    if p.anchor is Slide(_, _) && p.anchor.supported() {
+      shifted[p.id] = p.anchor
+    }
+  }
   let groups = self.collect_candidates(
     strategy is Right,
     true,
     dense=strategy.uses_leaders(),
+    locks~,
+    shifted~,
   )
   verify_candidates(groups, plan, strategy, locks)
 }

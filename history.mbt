@@ -44,6 +44,13 @@ fn read_anchor(text : String, path : String) -> Anchor raise InvalidScene {
     "NW" => NW
     "SE" => SE
     "SW" => SW
-    _ => raise InvalidScene("\{path}: invalid anchor")
+    _ => {
+      for a in slides {
+        if a.name() == text {
+          return a
+        }
+      }
+      raise InvalidScene("\{path}: invalid anchor")
+    }
   }
 }

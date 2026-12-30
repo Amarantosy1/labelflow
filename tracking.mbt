@@ -14,7 +14,9 @@ pub fn Scene::motion_hints(
       raise InvalidScene("invalid motion hint id: \{s.id}")
     }
     let gap = p.leader(s).gap()
-    guard dense_gaps.contains(gap) && p.offset(s.anchor, gap) == s else {
+    guard s.anchor.supported() &&
+      dense_gaps.contains(gap) &&
+      p.offset(s.anchor, gap) == s else {
       raise InvalidScene("placement does not match point: \{s.id}")
     }
     hints[s.id] = (s.anchor, gap)
@@ -93,7 +95,7 @@ fn Scene::solve_tracking(
     raise InvalidScene("locks require dense or joint placement")
   }
   for id, hint in previous {
-    guard valid_name(id) && dense_gaps.contains(hint.1) else {
+    guard valid_name(id) && hint.0.supported() && dense_gaps.contains(hint.1) else {
       raise InvalidScene("invalid previous placement: \{id}")
     }
   }
@@ -110,6 +112,7 @@ fn Scene::solve_tracking(
     false,
     true,
     dense=strategy.uses_leaders(),
+    locks~,
   )
   let (fresh, plan) = solve_routes(
     groups,
@@ -124,6 +127,7 @@ fn Scene::solve_tracking(
     false,
     true,
     dense=strategy.uses_leaders(),
+    locks~,
   )
   fn check(layout : Layout) -> Unit raise InvalidScene {
     let errors = verify_candidates(audit, layout, strategy, locks)

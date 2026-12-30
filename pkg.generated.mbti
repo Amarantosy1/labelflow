@@ -30,6 +30,7 @@ pub(all) enum Anchor {
   NW
   SE
   SW
+  Slide(Side, Int32)
 }
 pub fn Anchor::name(Self) -> String
 
@@ -132,6 +133,14 @@ pub fn Scene::track(Self, Map[String, (Anchor, Int32)], strategy? : Strategy, lo
 pub fn Scene::track_pair(Self, Map[String, (Anchor, Int32)], strategy? : Strategy, locks? : Array[LabelLock]) -> (Layout, Layout) raise InvalidScene
 pub fn Scene::validate(Self) -> Unit raise InvalidScene
 pub fn Scene::verify(Self, Layout, strategy? : Strategy, locks? : Array[LabelLock]) -> Array[String] raise InvalidScene
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Side {
+  North
+  South
+  East
+  West
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Strategy {
